@@ -1,0 +1,183 @@
+import { useParams, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, MapPin } from 'lucide-react';
+import { fetchOrderById, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
+import { formatCurrency } from '../../shared/utils/formatCurrency';
+import { formatDateTime } from '../../shared/utils/formatTime';
+import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
+
+export function OrderTrackingPage() {
+  const { id } = useParams();
+
+  const { data: order, isLoading } = useQuery({
+    queryKey: ['order', id],
+    queryFn: () => fetchOrderById(id),
+    refetchInterval: 10000, // auto-refresh every 10s
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center gap-3">
+        <p style={{ color: 'var(--color-text-primary)' }}>Order not found.</p>
+        <Link to="/orders" style={{ color: 'var(--color-brand)' }}>← My Orders</Link>
+      </div>
+    );
+  }
+
+  const statusIdx = getStatusIndex(order.status);
+  const currentStep = ORDER_STATUS_STEPS[statusIdx] || ORDER_STATUS_STEPS[0];
+
+  return (
+    <div className="min-h-[calc(100vh-64px)]" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
+      {/* Header */}
+      <div
+        className="sticky top-16 z-10 px-4 sm:px-6 py-4 border-b flex items-center gap-3"
+        style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+      >
+        <Link
+          to="/orders"
+          className="w-9 h-9 rounded-full flex items-center justify-center hover:opacity-70 transition-opacity"
+          style={{ backgroundColor: 'var(--color-bg-tertiary)', color: 'var(--color-text-secondary)' }}
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </Link>
+        <div>
+          <h1 className="text-base font-bold" style={{ color: 'var(--color-text-primary)' }}>
+            Track Order #{order.id}
+          </h1>
+          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+            {order.restaurantName} · {formatDateTime(order.placedAt)}
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {/* Live status banner */}
+        <div
+          className="rounded-2xl p-6 flex items-center gap-5"
+          style={{
+            background: 'linear-gradient(135deg, var(--color-brand) 0%, #a01050 100%)',
+            color: '#fff',
+          }}
+        >
+          <span className="text-5xl">{currentStep.icon}</span>
+          <div>
+            <p className="font-bold text-lg">{currentStep.label}</p>
+            <p className="text-sm opacity-85 mt-0.5">{currentStep.desc}</p>
+          </div>
+        </div>
+
+        {/* Step tracker */}
+        <div
+          className="rounded-2xl p-6"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
+          <div className="flex items-center justify-between">
+            {ORDER_STATUS_STEPS.map((step, idx) => {
+              const done = idx <= statusIdx;
+              const active = idx === statusIdx;
+              return (
+                <div key={step.key} className="flex flex-col items-center flex-1 relative">
+                  {/* Connector line */}
+                  {idx < ORDER_STATUS_STEPS.length - 1 && (
+                    <div
+                      className="absolute top-4 left-1/2 w-full h-0.5"
+                      style={{
+                        backgroundColor: idx < statusIdx ? 'var(--color-brand)' : 'var(--color-border)',
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                  <div
+                    className="relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-lg transition-all"
+                    style={{
+                      backgroundColor: done ? 'var(--color-brand)' : 'var(--color-bg-tertiary)',
+                      boxShadow: active ? '0 0 0 4px rgba(215,15,100,0.2)' : 'none',
+                    }}
+                  >
+                    {step.icon}
+                  </div>
+                  <p
+                    className="text-xs mt-2 text-center leading-tight"
+                    style={{
+                      color: done ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
+                      fontWeight: active ? 700 : 400,
+                      maxWidth: '64px',
+                    }}
+                  >
+                    {step.label}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Delivery address */}
+        <div
+          className="rounded-2xl p-5"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--color-brand-light)' }}
+            >
+              <MapPin className="w-4 h-4" style={{ color: 'var(--color-brand)' }} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold mb-0.5 uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+                {order.deliveryType === 'pickup' ? 'Pickup From' : 'Delivering to'}
+              </p>
+              <p className="text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>{order.address}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Order items */}
+        <div
+          className="rounded-2xl p-5"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
+          <h2 className="text-sm font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>Your Order</h2>
+          <div className="space-y-2">
+            {order.items.map((item, i) => (
+              <div key={i} className="flex justify-between text-sm gap-2">
+                <span style={{ color: 'var(--color-text-secondary)' }}>
+                  {item.qty}× {item.name}
+                </span>
+                <span className="font-medium shrink-0" style={{ color: 'var(--color-text-primary)' }}>
+                  {formatCurrency(item.priceAtOrder * item.qty)}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div
+            className="mt-3 pt-3 border-t flex justify-between text-sm font-bold"
+            style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
+          >
+            <span>Total</span>
+            <span>{formatCurrency(order.total)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

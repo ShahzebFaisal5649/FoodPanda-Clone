@@ -1,9 +1,13 @@
 # Zestrun
 
-A food delivery demo built with React, Vite and IndexedDB. It runs entirely in the browser: there is no server, no real payment and no real business. Every restaurant, shop, product, person and price is made up, and the artwork is generated SVG.
+A food delivery demo built with React, Vite and IndexedDB. It runs entirely in the browser: there is no server, no real payment and no real business. Every restaurant, shop, product, person and price is made up.
+
+![Zestrun home page](docs/screenshot.jpg)
 
 ## Features
 
+- Landing page with cuisine tiles, offers and photography; light and dark themes; designed empty states
+- Side panel on restaurant pages with progress to the minimum order
 - Browse restaurants by city with search, cuisine, rating, price and offer filters
 - Menu with portions and extras, one-restaurant cart, promo codes, delivery fee and minimum order per restaurant
 - Checkout with cash or a mock card form (card details are validated and never stored)
@@ -19,6 +23,10 @@ A food delivery demo built with React, Vite and IndexedDB. It runs entirely in t
 | Admin | admin@zestrun.demo | admin123 |
 
 Promo codes: `ZEST20`, `SAVE100`, `BIGORDER`.
+
+## Credits
+
+Photographs in `public/img` are from [Unsplash](https://unsplash.com), used under the [Unsplash License](https://unsplash.com/license).
 
 ## Run
 

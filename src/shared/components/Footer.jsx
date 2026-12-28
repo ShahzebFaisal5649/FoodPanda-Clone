@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 
 export function Footer() {
   async function handleResetData() {
-    if (window.confirm('Reset all demo data (restaurants, orders, reviews, users, promo codes)? All your manual changes will be lost.')) {
+    if (window.confirm('Reset all saved data (restaurants, orders, reviews, users, promo codes)? All your manual changes will be lost.')) {
       try {
         await resetAndReseed();
         // Clear stores
@@ -15,11 +15,11 @@ export function Footer() {
         localStorage.removeItem('zr-pantry');
         localStorage.removeItem('zr-location');
         sessionStorage.removeItem('zr-auth');
-        toast.success('Demo data restored successfully! Reloading...');
+        toast.success('Data restored. Reloading...');
         setTimeout(() => {
           window.location.href = '/';
         }, 1000);
-      } catch (err) {
+      } catch {
         toast.error('Failed to reset data');
       }
     }
@@ -41,15 +41,15 @@ export function Footer() {
         <div className="pt-6 border-t text-center flex flex-col sm:flex-row items-center justify-between gap-4" style={{ borderColor: 'var(--color-border)' }}>
           <div className="flex items-center gap-3 flex-wrap justify-center sm:justify-start">
             <p className="text-xs text-left" style={{ color: 'var(--color-text-muted)' }}>
-              Zestrun is a portfolio demo. Every business, person and price is made up.
+              © 2026 Zestrun · A portfolio project with fictional businesses · Photos from Unsplash
             </p>
             <button
               onClick={handleResetData}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer text-white"
-              style={{ backgroundColor: 'var(--color-brand)' }}
+              className="flex items-center gap-1.5 text-xs underline hover:opacity-70 cursor-pointer"
+              style={{ color: 'var(--color-text-muted)' }}
             >
               <RefreshCw className="w-3 h-3" />
-              Reset Demo Data
+              Reset local data
             </button>
           </div>
         </div>

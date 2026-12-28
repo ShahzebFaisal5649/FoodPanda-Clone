@@ -440,3 +440,39 @@ body {
   50% { opacity: 0.5; }
 }
 
+
+/* ── Theme refinements ─────────────────────────────────────────────── */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root:not(.dark) {
+  --color-bg-primary: #fbfaf7;
+  --color-bg-secondary: #f4f2ec;
+  --color-bg-tertiary: #ebe8e0;
+  --color-text-primary: #17211f;
+  --color-text-secondary: #55625f;
+  --color-text-muted: #8b9693;
+  --color-border: #e6e2d8;
+  --color-accent: #f59e0b;
+}
+.dark {
+  --color-bg-primary: #0e1413;
+  --color-bg-secondary: #111918;
+  --color-bg-tertiary: #202b29;
+  --color-surface: #172120;
+  --color-surface-raised: #1d2927;
+  --color-border: #2a3836;
+  --color-brand-light: #12322f;
+}
+body { font-family: "Plus Jakarta Sans", "Poppins", sans-serif; background-color: var(--color-bg-primary); }
+h1, h2, h3 { letter-spacing: -0.015em; }
+
+.lift { transition: transform .25s ease, box-shadow .25s ease; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(12, 40, 36, .35); }
+.rise { animation: slideInUp .5s cubic-bezier(.2, .7, .2, 1) both; }
+.zoom img { transition: transform .5s ease; }
+.zoom:hover img { transform: scale(1.07); }
+@keyframes float { 50% { transform: translateY(-8px); } }
+.float { animation: float 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+:root { --color-accent: #f59e0b; }

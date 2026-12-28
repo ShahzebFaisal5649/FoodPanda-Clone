@@ -16,7 +16,7 @@ db.version(1).stores({
   shops: '++id, shopType, hasOffers',
 });
 
-const SEED_KEY = 'seeded_v1';
+const SEED_KEY = 'seeded_v2';
 let seeding = null;
 
 async function seed(force) {

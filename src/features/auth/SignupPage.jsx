@@ -7,6 +7,7 @@ import { useAuthStore } from './store/useAuthStore';
 import { useCartStore } from '../cart/store/useCartStore';
 import { Input } from '../../shared/components/Input';
 import { Button } from '../../shared/components/Button';
+import { img } from '../../shared/utils/img';
 import { Logo } from '../../shared/components/Logo';
 import toast from 'react-hot-toast';
 
@@ -57,7 +58,12 @@ export function SignupPage() {
       className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4"
       style={{ backgroundColor: 'var(--color-bg-secondary)' }}
     >
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md lg:max-w-4xl lg:grid lg:grid-cols-2 lg:gap-6 lg:items-stretch">
+        <div className="relative hidden lg:block overflow-hidden rounded-3xl" aria-hidden="true">
+          <img src={img('biryani-platter')} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 35%,rgba(6,30,28,.92))' }} />
+          <p className="absolute bottom-6 left-6 right-6 text-3xl font-extrabold text-white">Your table, delivered.</p>
+        </div>
         <div
           className="rounded-2xl overflow-hidden"
           style={{

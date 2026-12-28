@@ -31,7 +31,7 @@ export function RestaurantCard({ restaurant, mode }) {
     <Link
       to={`/restaurant/${restaurant.id}`}
       id={`restaurant-card-${restaurant.id}`}
-      className="group block rounded-2xl overflow-hidden transition-all duration-200 hover:-translate-y-1"
+      className="group lift rise block rounded-2xl overflow-hidden"
       style={{
         backgroundColor: 'var(--color-surface)',
         border: '1px solid var(--color-border)',
@@ -83,6 +83,12 @@ export function RestaurantCard({ restaurant, mode }) {
             }}
           />
         </button>
+
+        {restaurant.isOpen && (
+          <span className="absolute bottom-2.5 left-2.5 rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-neutral-900 shadow">
+            {formatDeliveryTime(restaurant.deliveryTimeMins)}
+          </span>
+        )}
 
         {/* Closed overlay */}
         {!restaurant.isOpen && (

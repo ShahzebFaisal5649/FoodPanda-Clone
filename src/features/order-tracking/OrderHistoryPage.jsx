@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, ChevronRight, Clock } from 'lucide-react';
+import { ChevronRight, Clock } from 'lucide-react';
 import { fetchOrdersByUser, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { liveState } from './tracking';
@@ -8,7 +8,7 @@ import { useNow } from './useLiveOrders';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
-import { Button } from '../../shared/components/Button';
+import { EmptyState } from '../../shared/components/EmptyState';
 
 const STATUS_COLORS = {
   placed: { bg: 'var(--color-info-bg)', text: 'var(--color-info)' },
@@ -49,21 +49,7 @@ export function OrderHistoryPage() {
         </h1>
 
         {orders.length === 0 ? (
-          <div
-            className="rounded-2xl p-12 text-center"
-            style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
-          >
-            <ClipboardList className="w-12 h-12 mx-auto mb-4" style={{ color: 'var(--color-text-muted)' }} />
-            <p className="text-base font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-              No orders yet
-            </p>
-            <p className="text-sm mt-1 mb-5" style={{ color: 'var(--color-text-secondary)' }}>
-              Your order history will appear here.
-            </p>
-            <Button onClick={() => navigate('/')}>
-              Browse Restaurants
-            </Button>
-          </div>
+          <EmptyState title="No orders yet" text="Your orders and live tracking will show up here." action="Order something" onAction={() => navigate('/')} />
         ) : (
           <div className="space-y-4">
             {orders.map(order => {

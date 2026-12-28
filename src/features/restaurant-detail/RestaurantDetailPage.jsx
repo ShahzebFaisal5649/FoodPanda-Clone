@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, Star, Clock, Bike, Heart, MapPin, Plus, Minus, ShoppingCart,
-  ChevronDown, Send, Trash2,
+  ArrowLeft, Star, Clock, Bike, Heart, MapPin, Plus,
+  Send, Trash2,
 } from 'lucide-react';
 import { fetchRestaurantById } from '../restaurants/restaurantService';
 import { fetchMenuItems, fetchReviews, addReview, deleteReview } from './menuService';
@@ -15,6 +15,7 @@ import { formatDeliveryTime, formatRelativeTime } from '../../shared/utils/forma
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { StarRating } from '../../shared/components/StarRating';
 import { Button } from '../../shared/components/Button';
+import { OrderPanel } from './OrderPanel';
 import { AddItemModal } from './AddItemModal';
 import toast from 'react-hot-toast';
 
@@ -25,7 +26,6 @@ export function RestaurantDetailPage() {
   const { isFavorite, toggle } = useFavoritesStore();
   const addItem = useCartStore(s => s.addItem);
   const cartItems = useCartStore(s => s.items);
-  const cartRestaurantId = useCartStore(s => s.restaurantId);
   const queryClient = useQueryClient();
 
   const [activeCategory, setActiveCategory] = useState('');
@@ -157,7 +157,7 @@ export function RestaurantDetailPage() {
   return (
     <div style={{ backgroundColor: 'var(--color-bg-primary)' }}>
       {/* ── Hero image ─────────────────────────────────────────────────────── */}
-      <div className="relative h-56 sm:h-72 overflow-hidden">
+      <div className="relative h-60 sm:h-96 overflow-hidden">
         <img src={restaurant.image} alt={restaurant.name} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
 
@@ -329,6 +329,8 @@ export function RestaurantDetailPage() {
                 </div>
               )}
             </div>
+
+            <OrderPanel restaurant={restaurant} />
           </div>
         ) : (
           /* ── Reviews tab ─────────────────────────────────────────────── */
@@ -509,7 +511,7 @@ function MenuItemRow({ item, cartQty, isRestaurantOpen, onAdd, onCustomize }) {
         <img
           src={item.image}
           alt={item.name}
-          className="w-24 h-24 rounded-xl object-cover"
+          className="w-24 h-24 sm:w-32 sm:h-28 rounded-xl object-cover"
         />
         {isRestaurantOpen && (
           <button

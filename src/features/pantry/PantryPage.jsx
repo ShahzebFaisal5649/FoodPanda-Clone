@@ -7,6 +7,7 @@ import { useAuthStore } from '../auth/store/useAuthStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
 import { usePantryStore } from './usePantryStore';
 import { pantryTotals } from '../../shared/utils/pricing';
+import { img } from '../../shared/utils/img';
 import { MART, PANTRY_ORDER_ID } from '../../shared/brand';
 import { createOrder } from '../order-tracking/orderService';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
@@ -17,11 +18,11 @@ import toast from 'react-hot-toast';
 const SIDEBAR_CATEGORIES = [
   { id: 'all', name: 'All Products', emoji: '🛒' },
   { id: 'sale', name: 'Offers & Discounts', emoji: '🏷️' },
-  { id: 'beverages', name: 'Beverages', emoji: '🥤' },
-  { id: 'dairy', name: 'Dairy Products', emoji: '🥛' },
-  { id: 'snacks', name: 'Snacks & Sweets', emoji: '🍫' },
-  { id: 'personal', name: 'Personal Care', emoji: '🧼' },
-  { id: 'household', name: 'Household', emoji: '🧹' }
+  { id: 'Beverages', name: 'Beverages', emoji: '🥤' },
+  { id: 'Dairy Products', name: 'Dairy', emoji: '🥛' },
+  { id: 'Bakery & Sweets', name: 'Bakery & Sweets', emoji: '🥐' },
+  { id: 'Fresh Produce', name: 'Fresh Produce', emoji: '🥬' },
+  { id: 'Health & Beauty', name: 'Health & Beauty', emoji: '🧴' },
 ];
 
 export function PantryPage() {
@@ -59,14 +60,7 @@ export function PantryPage() {
     if (activeCategory === 'all') return matchesSearch;
     if (activeCategory === 'sale') return matchesSearch && p.isOnSale;
     
-    let catSlug = '';
-    if (p.category === 'Beverages') catSlug = 'beverages';
-    else if (p.category === 'Dairy Products') catSlug = 'dairy';
-    else if (p.category === 'Snacks & Confectionery') catSlug = 'snacks';
-    else if (p.category === 'Personal Care') catSlug = 'personal';
-    else if (p.category === 'Household Essentials') catSlug = 'household';
-    
-    return matchesSearch && catSlug === activeCategory;
+    return matchesSearch && p.category === activeCategory;
   });
 
   // Groups of products
@@ -161,6 +155,15 @@ export function PantryPage() {
 
       {/* ── Center Content ──────────────────────────────────────────────── */}
       <main className="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-6 space-y-8 max-w-4xl">
+        <div className="relative overflow-hidden rounded-3xl text-white">
+          <img src={img('supermarket')} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg,rgba(6,30,28,.94),rgba(6,30,28,.4))' }} />
+          <div className="relative p-6 sm:p-9">
+            <h1 className="text-2xl sm:text-3xl font-extrabold">{MART}</h1>
+            <p className="text-white/80 text-sm mt-1">Fresh basics at your door in about half an hour.</p>
+          </div>
+        </div>
+
         {/* Search Bar */}
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
@@ -168,7 +171,7 @@ export function PantryPage() {
             type="search"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search products (e.g. milk, juice, soap)..."
+            placeholder="Search products (e.g. milk, juice, bread)..."
             className="w-full pl-12 pr-4 py-3 rounded-2xl focus:outline-none border-2 font-medium"
             style={{
               backgroundColor: 'var(--color-surface)',

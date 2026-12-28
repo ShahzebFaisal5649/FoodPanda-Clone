@@ -55,7 +55,7 @@ export function AddressModal({ isOpen, onClose }) {
       setInputAddress(pick.address);
       setSelectedCity(pick.city);
       setLocating(false);
-      toast.success('Location simulated successfully! 📍');
+      toast.success('Location suggested');
     }, 1200);
   }
 
@@ -108,7 +108,7 @@ export function AddressModal({ isOpen, onClose }) {
             }}
           >
             <Navigation className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
-            {locating ? 'Locating...' : 'Locate Me (Simulate GPS)'}
+            {locating ? 'Locating...' : 'Use a suggested location'}
           </button>
         </form>
 

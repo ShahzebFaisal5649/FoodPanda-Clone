@@ -10,6 +10,8 @@ import { useLocationStore } from '../../shared/store/useLocationStore';
 import { ScrollableRow } from '../../shared/components/ScrollableRow';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
+import { Hero, Categories, Offers, Closing } from './HomeSections';
+import { EmptyState } from '../../shared/components/EmptyState';
 import { SlidersHorizontal } from 'lucide-react';
 
 function greeting() {
@@ -69,33 +71,19 @@ export function RestaurantListPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      {/* Greeting / promo banner — full width, sits above the Filters + grid row */}
-      <div
-        className="rounded-2xl overflow-hidden mb-6 relative"
-        style={{ background: 'linear-gradient(110deg,#134e4a,#0f766e 55%,#b45309)', padding: '28px' }}
-      >
-        <h2 className="text-3xl font-extrabold text-white">{greeting()}{user ? `, ${user.name.split(' ')[0]}` : ''}</h2>
-        <p className="text-white/90 mt-1">What are you craving today?</p>
-        <div className="mt-4">
-          <ScrollableRow>
-            {(allCuisines || []).slice(0, 12).map(c => {
-              const active = selectedCuisines.includes(c);
-              return (
-                <button
-                  key={c}
-                  onClick={() => setSelectedCuisines(active ? selectedCuisines.filter(x => x !== c) : [...selectedCuisines, c])}
-                  className={`px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap ${active ? 'bg-white text-brand' : 'bg-white/80 text-black'}`}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </ScrollableRow>
-        </div>
-      </div>
+      <Hero name={user?.name.split(' ')[0]} greeting={greeting()} city={selectedCity} search={search} onSearch={setSearch} />
+      <Categories
+        available={allCuisines}
+        selected={selectedCuisines}
+        onToggle={(c) => setSelectedCuisines(selectedCuisines.includes(c) ? selectedCuisines.filter((x) => x !== c) : [...selectedCuisines, c])}
+      />
+      <Offers />
 
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Restaurants</h1>
+      <div id="restaurants" className="flex items-center justify-between mb-6 scroll-mt-32">
+        <div>
+          <h2 className="text-2xl font-extrabold">All restaurants in {selectedCity}</h2>
+          <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{restaurants.length} places match</p>
+        </div>
         <button
           onClick={() => setShowSidebar(true)}
           className="lg:hidden flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-semibold"
@@ -146,7 +134,7 @@ export function RestaurantListPage() {
           {/* Deals banner */}
           {restaurants.some(r => r.hasOffers) && (
             <section className="mb-8">
-              <h3 className="text-lg font-extrabold mb-3">Flash Deals</h3>
+              <h3 className="text-lg font-extrabold mb-3">Deals near you</h3>
               <ScrollableRow>
                 {restaurants.filter(r => r.hasOffers).slice(0, 8).map(r => (
                   <div key={r.id} className="w-72 sm:w-80 shrink-0">
@@ -162,11 +150,8 @@ export function RestaurantListPage() {
               {Array.from({ length: 6 }).map((_, i) => <RestaurantCardSkeleton key={i} />)}
             </div>
           ) : restaurants.length === 0 ? (
-            <div className="text-center py-16" style={{ color: 'var(--color-text-secondary)' }}>
-              <p className="font-semibold">No restaurants match your filters.</p>
-              <button onClick={handleClear} className="mt-2 text-sm font-bold" style={{ color: 'var(--color-brand)' }}>
-                Clear filters
-              </button>
+            <div className="text-center" style={{ color: 'var(--color-text-secondary)' }}>
+              <EmptyState title="Nothing matches yet" text="Try removing a filter or searching for another cuisine." action="Clear filters" onAction={handleClear} />
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -175,6 +160,7 @@ export function RestaurantListPage() {
           )}
         </div>
       </div>
+      <Closing />
     </div>
   );
 }

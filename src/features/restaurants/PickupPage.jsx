@@ -5,6 +5,7 @@ import { RestaurantCard } from './RestaurantCard';
 import { RestaurantCardSkeleton } from './RestaurantCardSkeleton';
 import { FiltersSidebar } from './FiltersSidebar';
 import { ScrollableRow } from '../../shared/components/ScrollableRow';
+import { img } from '../../shared/utils/img';
 import { useLocationStore } from '../../shared/store/useLocationStore';
 import { SlidersHorizontal } from 'lucide-react';
 
@@ -41,12 +42,13 @@ export function PickupPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div
-        className="rounded-2xl overflow-hidden mb-6 relative"
-        style={{ background: 'var(--color-brand-light)', padding: '24px' }}
-      >
-        <h2 className="text-2xl font-extrabold" style={{ color: 'var(--color-text-primary)' }}>Your daily deals</h2>
-        <p className="mt-1" style={{ color: 'var(--color-text-secondary)' }}>Order ahead and skip the line</p>
+      <div className="relative overflow-hidden rounded-3xl mb-8 text-white">
+        <img src={img('dining-hall')} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg,rgba(6,30,28,.94),rgba(6,30,28,.35))' }} />
+        <div className="relative p-8 sm:p-12">
+          <h2 className="text-3xl font-extrabold">Skip the queue</h2>
+          <p className="mt-1 text-white/80">Order ahead, walk in and collect. No delivery fee on pickup.</p>
+        </div>
       </div>
 
       <div className="flex items-center justify-between mb-6">

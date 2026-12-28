@@ -11,6 +11,7 @@ import { createOrder, validatePromoCode } from '../order-tracking/orderService';
 import { cartTotals } from '../../shared/utils/pricing';
 import { useRestaurant } from '../cart/useRestaurant';
 import { Button } from '../../shared/components/Button';
+import { EmptyState } from '../../shared/components/EmptyState';
 import { Input } from '../../shared/components/Input';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import {
@@ -114,11 +115,7 @@ export function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center gap-4 p-6">
-        <p className="text-5xl">🛒</p>
-        <p className="text-lg font-bold" style={{ color: 'var(--color-text-primary)' }}>Your cart is empty</p>
-        <Button onClick={() => navigate('/')}>Browse Restaurants</Button>
-      </div>
+      <EmptyState className="min-h-[60vh] justify-center" title="Your cart is empty" text="Add a dish or two and come back to check out." action="Browse restaurants" onAction={() => navigate('/')} />
     );
   }
 
@@ -241,7 +238,7 @@ export function CheckoutPage() {
                     />
                   </div>
                   <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                    🔒 This is a demo — no real payment is processed.
+                    🔒 Card details stay on this device and no charge is made.
                   </p>
                 </div>
               )}
@@ -302,7 +299,7 @@ export function CheckoutPage() {
                     <p className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{promoError}</p>
                   )}
                   <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                    Demo codes: ZEST20, SAVE100, BIGORDER
+                    Try: ZEST20, SAVE100, BIGORDER
                   </p>
                 </div>
               )}

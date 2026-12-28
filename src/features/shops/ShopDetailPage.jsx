@@ -9,13 +9,13 @@ import { formatCurrency } from '../../shared/utils/formatCurrency';
 
 // Which pantry aisles each kind of shop stocks.
 const AISLES = {
-  Pharmacy: ['Personal Care'],
-  Beauty: ['Personal Care'],
-  'Health & Beauty': ['Personal Care'],
-  'Bakery & Dessert': ['Snacks & Confectionery'],
+  Pharmacy: ['Health & Beauty'],
+  Beauty: ['Health & Beauty'],
+  'Health & Beauty': ['Health & Beauty'],
+  'Bakery & Dessert': ['Bakery & Sweets'],
   'Frozen Food': ['Dairy Products'],
-  'Fresh Bazaar': ['Dairy Products', 'Beverages'],
-  'Fruits & Vegetables': ['Beverages'],
+  'Fresh Bazaar': ['Fresh Produce', 'Dairy Products'],
+  'Fruits & Vegetables': ['Fresh Produce'],
 };
 
 export default function ShopDetailPage() {

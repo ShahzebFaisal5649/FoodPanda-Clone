@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Minus, Plus, Trash2, ShoppingCart, ChevronRight, Tag } from 'lucide-react';
+import { X, Minus, Plus, Trash2, ChevronRight, Tag } from 'lucide-react';
 import { useCartStore } from './store/useCartStore';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { cartTotals } from '../../shared/utils/pricing';
 import { useRestaurant } from './useRestaurant';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { Button } from '../../shared/components/Button';
+import { EmptyState } from '../../shared/components/EmptyState';
 import { validatePromoCode } from '../order-tracking/orderService';
 import toast from 'react-hot-toast';
 
 export function CartDrawer({ isOpen, onClose }) {
-  const drawerRef = useRef(null);
   const items = useCartStore(s => s.items);
   const restaurantName = useCartStore(s => s.restaurantName);
   const promoCode = useCartStore(s => s.promoCode);
@@ -90,6 +90,7 @@ export function CartDrawer({ isOpen, onClose }) {
       {/* Drawer */}
       <aside
         id="cart-drawer"
+        inert={!isOpen}
         role="dialog"
         aria-modal="true"
         aria-label="Your cart"
@@ -129,25 +130,7 @@ export function CartDrawer({ isOpen, onClose }) {
         {/* Items or Empty state */}
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full gap-4 px-6 text-center">
-              <div
-                className="w-20 h-20 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: 'var(--color-bg-secondary)' }}
-              >
-                <ShoppingCart className="w-9 h-9" style={{ color: 'var(--color-text-muted)' }} />
-              </div>
-              <div>
-                <p className="font-semibold text-base" style={{ color: 'var(--color-text-primary)' }}>
-                  Your cart is empty
-                </p>
-                <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-                  Add items from a restaurant to get started
-                </p>
-              </div>
-              <Button onClick={onClose} variant="primary" size="sm">
-                Browse Restaurants
-              </Button>
-            </div>
+            <EmptyState className="h-full justify-center" title="Your cart is empty" text="Add dishes from a restaurant to get started." action="Keep browsing" onAction={onClose} />
           ) : (
             <div className="p-4 space-y-3">
               {items.map((item) => (

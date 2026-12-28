@@ -79,7 +79,7 @@ export function OrderTrackingPage() {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         {/* Live status banner */}
         <div
           className="rounded-2xl p-6 flex items-center gap-5"
@@ -94,11 +94,18 @@ export function OrderTrackingPage() {
             <p className="text-sm opacity-85 mt-0.5">{currentStep.desc}</p>
           </div>
           {!cancelled && live.etaSec > 0 && (
-            <p className="ml-auto text-right shrink-0"><span className="block text-2xl font-black tabular-nums">{live.etaSec}s</span><span className="text-xs opacity-80">demo ETA</span></p>
+            <p className="ml-auto text-right shrink-0"><span className="block text-2xl font-black tabular-nums">0:{String(live.etaSec).padStart(2, '0')}</span><span className="text-xs opacity-80">arriving in</span></p>
           )}
         </div>
 
         {!cancelled && !pickup && <RouteMap progress={live.ride} from={order.restaurantName} />}
+
+        {!cancelled && !pickup && statusIdx >= 2 && (
+          <div className="rise flex items-center gap-4 rounded-2xl p-4 border" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+            <span className="w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-white" style={{ background: 'linear-gradient(135deg,#f59e0b,#b45309)' }}>HR</span>
+            <p className="text-sm"><span className="block font-extrabold">Hamza R. · your rider</span><span style={{ color: 'var(--color-text-secondary)' }}>Motorbike · ★ 4.9</span></p>
+          </div>
+        )}
 
         {canCancel(order, now) && (
           <button onClick={cancel} className="w-full py-2.5 rounded-xl text-sm font-bold cursor-pointer" style={{ border: '1.5px solid var(--color-error)', color: 'var(--color-error)' }}>

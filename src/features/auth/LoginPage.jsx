@@ -7,6 +7,7 @@ import { useAuthStore } from './store/useAuthStore';
 import { useCartStore } from '../cart/store/useCartStore';
 import { Input } from '../../shared/components/Input';
 import { Button } from '../../shared/components/Button';
+import { img } from '../../shared/utils/img';
 import { Logo } from '../../shared/components/Logo';
 import toast from 'react-hot-toast';
 
@@ -64,7 +65,12 @@ export function LoginPage() {
       className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4"
       style={{ backgroundColor: 'var(--color-bg-secondary)' }}
     >
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md lg:max-w-4xl lg:grid lg:grid-cols-2 lg:gap-6 lg:items-stretch">
+        <div className="relative hidden lg:block overflow-hidden rounded-3xl" aria-hidden="true">
+          <img src={img('dining-hall')} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 35%,rgba(6,30,28,.92))' }} />
+          <p className="absolute bottom-6 left-6 right-6 text-3xl font-extrabold text-white">Good food is waiting.</p>
+        </div>
         {/* Card */}
         <div
           className="rounded-2xl overflow-hidden"
@@ -85,13 +91,13 @@ export function LoginPage() {
           </div>
 
           <div className="px-8 py-6">
-            {/* Demo credentials */}
+            {/* Sample account shortcuts */}
             <div
               className="mb-5 p-3 rounded-xl"
-              style={{ backgroundColor: 'var(--color-info-bg)', border: '1px solid var(--color-info)' }}
+              style={{ backgroundColor: 'var(--color-brand-light)', border: '1px solid var(--color-brand)' }}
             >
-              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--color-info)' }}>
-                🧪 Demo accounts — click to fill:
+              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--color-brand)' }}>
+                No account? Try a sample one:
               </p>
               <div className="flex gap-2">
                 <button
@@ -100,7 +106,7 @@ export function LoginPage() {
                   className="flex-1 py-1.5 px-3 rounded-lg text-xs font-medium hover:opacity-80 transition-opacity"
                   style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text-primary)' }}
                 >
-                  👤 Customer
+                  Ayesha (customer)
                 </button>
                 <button
                   type="button"
@@ -108,7 +114,7 @@ export function LoginPage() {
                   className="flex-1 py-1.5 px-3 rounded-lg text-xs font-medium hover:opacity-80 transition-opacity"
                   style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text-primary)' }}
                 >
-                  🛡️ Admin
+                  Manager
                 </button>
               </div>
             </div>

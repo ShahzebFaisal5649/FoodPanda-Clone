@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X, Heart } from 'lucide-react';
-import { db } from '../../shared/services/db';
+import { fetchShops } from './catalogueService';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
@@ -22,7 +22,8 @@ const SHOP_TYPES = [
 
 export function ShopsPage() {
   const { user } = useAuthStore();
-  const { getFavoriteIds } = useFavoritesStore();
+  const getFavoriteIds = useFavoritesStore((s) => s.getFavoriteIds);
+  useFavoritesStore((s) => s.list);
   const favIds = getFavoriteIds(user?.id, 'shop');
   const { city } = useLocationStore();
 
@@ -35,14 +36,7 @@ export function ShopsPage() {
   // Fetch shops
   const { data: allShops = [], isLoading } = useQuery({
     queryKey: ['shops', city],
-    queryFn: async () => {
-      const shops = await db.shops.toArray();
-      // Filter by city if set
-      if (city) {
-        return shops.filter(s => s.city.toLowerCase() === city.toLowerCase());
-      }
-      return shops;
-    }
+    queryFn: () => fetchShops().then((list) => list.filter((s) => !city || s.city.toLowerCase() === city.toLowerCase())),
   });
 
   // Filtered shops for the main grid
@@ -79,18 +73,6 @@ export function ShopsPage() {
   }
 
   const hasActiveFilters = selectedTypes.length > 0 || onlyOffers;
-
-  useEffect(() => {
-    if (import.meta.env && import.meta.env.DEV) {
-      console.debug('[ShopsPage] Debug:', {
-        selectedTypes,
-        onlyOffers,
-        search,
-        totalShops: allShops.length,
-        matchedShops: filteredShops.length,
-      });
-    }
-  }, [selectedTypes, onlyOffers, search, allShops.length, filteredShops.length]);
 
   return (
     <div className="min-h-[calc(100vh-112px)] flex bg-neutral-50 dark:bg-neutral-900" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
@@ -148,7 +130,7 @@ export function ShopsPage() {
       </aside>
 
       {/* ── Main Content Area ────────────────────────────────────────────── */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 space-y-8">
+      <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black" style={{ color: 'var(--color-text-primary)' }}>
             Shops in {city || 'your area'}
@@ -310,7 +292,7 @@ export function ShopsPage() {
             </section>
           </>
         )}
-      </main>
+      </div>
 
       {/* ── Mobile Filters Sidebar Overlay ────────────────────────────────── */}
       {showSidebar && (

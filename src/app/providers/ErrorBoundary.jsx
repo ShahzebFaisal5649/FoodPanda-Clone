@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component {
               Something went wrong
             </h1>
             <p className="text-sm mb-6" style={{ color: 'var(--color-text-secondary)' }}>
-              {this.state.error?.message || 'An unexpected error occurred.'}
+              Reload the page. If it keeps happening, try again in a few minutes.
             </p>
             <button
               onClick={() => window.location.reload()}

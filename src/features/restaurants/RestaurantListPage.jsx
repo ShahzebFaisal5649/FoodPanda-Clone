@@ -10,14 +10,9 @@ import { useLocationStore } from '../../shared/store/useLocationStore';
 import { ScrollableRow } from '../../shared/components/ScrollableRow';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
-import { Hero, Categories, Offers, Closing } from './HomeSections';
+import { Categories, Offers } from './HomeSections';
 import { EmptyState } from '../../shared/components/EmptyState';
-import { SlidersHorizontal } from 'lucide-react';
-
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-}
+import { SlidersHorizontal, Search } from 'lucide-react';
 
 export function RestaurantListPage() {
   const { city: locationCity } = useLocationStore();
@@ -34,7 +29,7 @@ export function RestaurantListPage() {
   const debouncedSearch = useDebouncedValue(search, 350);
 
   const { user } = useAuthStore();
-  const { getFavoriteIds } = useFavoritesStore();
+  const favourites = useFavoritesStore((s) => s.list);
 
   // Keep the search box in sync if the header search is used again after landing on this page.
   useEffect(() => {
@@ -56,10 +51,9 @@ export function RestaurantListPage() {
   const { data: allCuisines = [] } = useQuery({ queryKey: ['cuisines'], queryFn: fetchAllCuisines });
 
   const favoriteRestaurants = useMemo(() => {
-    if (!user) return [];
-    const favIds = getFavoriteIds(user.id, 'restaurant');
-    return restaurants.filter(r => favIds.includes(r.id));
-  }, [user, restaurants, getFavoriteIds]);
+    const ids = user ? favourites.filter((f) => f.type === 'restaurant').map((f) => f.id) : [];
+    return restaurants.filter(r => ids.includes(r.id));
+  }, [user, restaurants, favourites]);
 
   function handleClear() {
     setSearch('');
@@ -71,7 +65,13 @@ export function RestaurantListPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <Hero name={user?.name.split(' ')[0]} greeting={greeting()} city={selectedCity} search={search} onSearch={setSearch} />
+      <div className="mb-8">
+        <h1 className="text-3xl sm:text-4xl font-extrabold">Order in {selectedCity}</h1>
+        <div className="relative mt-4 max-w-xl">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: 'var(--color-text-muted)' }} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search restaurants and dishes" placeholder="Dish, restaurant or cuisine" className="input-base w-full py-3 pl-11 pr-3 text-sm" />
+        </div>
+      </div>
       <Categories
         available={allCuisines}
         selected={selectedCuisines}
@@ -82,7 +82,7 @@ export function RestaurantListPage() {
       <div id="restaurants" className="flex items-center justify-between mb-6 scroll-mt-32">
         <div>
           <h2 className="text-2xl font-extrabold">All restaurants in {selectedCity}</h2>
-          <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{restaurants.length} places match</p>
+          <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{isLoading ? 'Loading' : `${restaurants.length} ${restaurants.length === 1 ? 'place matches' : 'places match'}`}</p>
         </div>
         <button
           onClick={() => setShowSidebar(true)}
@@ -160,9 +160,7 @@ export function RestaurantListPage() {
           )}
         </div>
       </div>
-      <Closing />
     </div>
   );
 }
 
-export default RestaurantListPage;

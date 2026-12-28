@@ -1,10 +1,10 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus } from 'lucide-react';
-import { db } from '../../shared/services/db';
+import { fetchProducts, fetchShops } from './catalogueService';
 import { Button } from '../../shared/components/Button';
 import { usePantryStore } from '../pantry/usePantryStore';
-import { pantryTotals } from '../../shared/utils/pricing';
+import { pantryTotals } from '../../../shared/pricing';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 
 // Which pantry aisles each kind of shop stocks.
@@ -18,15 +18,15 @@ const AISLES = {
   'Fruits & Vegetables': ['Fresh Produce'],
 };
 
-export default function ShopDetailPage() {
+export function ShopDetailPage() {
   const { id } = useParams();
   const { items, addItem, removeItem } = usePantryStore();
 
   const { data: shop, isLoading } = useQuery({
     queryKey: ['shop', id],
-    queryFn: () => db.shops.get(Number(id)).then((s) => s ?? null),
+    queryFn: () => fetchShops().then((list) => list.find((s) => s.id === Number(id)) ?? null),
   });
-  const { data: products = [] } = useQuery({ queryKey: ['pantry-products'], queryFn: () => db.products.toArray() });
+  const { data: products = [] } = useQuery({ queryKey: ['pantry-products'], queryFn: fetchProducts });
 
   if (isLoading) return null;
   if (!shop) {
@@ -56,7 +56,7 @@ export default function ShopDetailPage() {
         {shelf.map((p) => {
           const qty = items.find((i) => i.id === p.id)?.qty ?? 0;
           return (
-            <div key={p.id} className="border rounded-xl p-3" style={card}>
+            <div key={p.id} data-reveal="" className="lift border rounded-xl p-3" style={card}>
               <img src={p.image} alt={p.name} className="w-full aspect-[4/3] object-cover rounded-lg mb-3" />
               <h3 className="font-bold text-sm">{p.name}</h3>
               <p className="text-sm font-bold my-2" style={{ color: 'var(--color-brand)' }}>{formatCurrency(p.price)}</p>

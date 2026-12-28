@@ -10,7 +10,8 @@ import { useNavigate } from 'react-router-dom';
 
 export function FavoritesPage() {
   const { user } = useAuthStore();
-  const { getFavoriteIds } = useFavoritesStore();
+  const getFavoriteIds = useFavoritesStore((s) => s.getFavoriteIds);
+  useFavoritesStore((s) => s.list);
   const navigate = useNavigate();
 
   const favIds = getFavoriteIds(user?.id);
@@ -37,7 +38,7 @@ export function FavoritesPage() {
             <Heart className="w-5 h-5" style={{ color: 'var(--color-brand)', fill: 'var(--color-brand)' }} />
           </div>
           <div>
-            <h1 className="text-xl font-black" style={{ color: 'var(--color-text-primary)' }}>My Favorites</h1>
+            <h1 className="text-xl font-black" style={{ color: 'var(--color-text-primary)' }}>My favourites</h1>
             <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
               {favIds.length} saved restaurant{favIds.length !== 1 ? 's' : ''}
             </p>
@@ -51,7 +52,7 @@ export function FavoritesPage() {
             {Array.from({ length: 4 }).map((_, i) => <RestaurantCardSkeleton key={i} />)}
           </div>
         ) : favorites.length === 0 ? (
-          <EmptyState title="No favourites yet" text="Tap the heart on any restaurant and it will wait for you here." action="Browse restaurants" onAction={() => navigate('/')} />
+          <EmptyState title="No favourites yet" text="Tap the heart on any restaurant and it will wait for you here." action="Browse restaurants" onAction={() => navigate('/restaurants')} />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {favorites.map(r => <RestaurantCard key={r.id} restaurant={r} />)}

@@ -1,22 +1,14 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../features/auth/store/useAuthStore';
+import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 
-/**
- * AuthGuard: redirects unauthenticated users to /login?next=<currentPath>
- * After login, the login page reads the `next` param and returns the user to their destination.
- */
-export function AuthGuard({ children }) {
-  const { user } = useAuthStore();
+export function AuthGuard({ children, staff }) {
+  const { user, ready } = useAuthStore();
   const location = useLocation();
 
-  if (!user) {
-    return (
-      <Navigate
-        to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}
-        replace
-      />
-    );
-  }
-
+  if (!ready) return <div className="min-h-[60vh] flex items-center justify-center"><LoadingSpinner size="lg" /></div>;
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  // The server enforces roles; this only keeps people out of screens that would be empty for them.
+  if (staff && user.role === 'customer') return <Navigate to="/" replace />;
   return children;
 }

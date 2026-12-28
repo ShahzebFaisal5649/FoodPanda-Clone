@@ -6,14 +6,14 @@ export const useLocationStore = create(
   persist(
     (set) => ({
       city: 'Islamabad',
-      address: 'Blue Area, Islamabad',
+      address: 'Islamabad',
 
       setLocation(city, address) {
         set({ city, address });
       },
     }),
     {
-      name: 'zr-location',
+      name: 'zr-place',
       storage: createJSONStorage(() => localStorage),
     }
   )

@@ -5,10 +5,13 @@ export const usePantryStore = create(
   persist(
     (set, get) => ({
       items: [], // { id, name, image, price, originalPrice, qty, category }
-      userId: null,
 
-      setUserId(id) {
-        set({ userId: id });
+      adopt(saved = []) {
+        if (!get().items.length) set({ items: saved });
+      },
+
+      reset() {
+        set({ items: [] });
       },
 
       getProductQty(productId) {
@@ -74,7 +77,7 @@ export const usePantryStore = create(
 
     }),
     {
-      name: 'zr-pantry',
+      name: 'zr-groceries',
       storage: createJSONStorage(() => localStorage),
     }
   )

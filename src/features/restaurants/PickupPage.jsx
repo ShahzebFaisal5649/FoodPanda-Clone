@@ -10,7 +10,7 @@ import { SlidersHorizontal } from 'lucide-react';
 
 export function PickupPage() {
   const [showSidebar, setShowSidebar] = useState(false);
-  const [sortBy, setSortBy] = useState('distance');
+  const [sortBy, setSortBy] = useState('default');
   const [selectedCuisines, setSelectedCuisines] = useState([]);
   const [minRating, setMinRating] = useState('');
   const [priceRanges, setPriceRanges] = useState([]);
@@ -104,4 +104,3 @@ export function PickupPage() {
   );
 }
 
-export default PickupPage;

@@ -1,221 +1,97 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Trash2, X, Check, ToggleLeft, ToggleRight } from 'lucide-react';
-import { fetchRestaurants, deleteRestaurant, updateRestaurant, createRestaurant } from '../restaurants/restaurantService';
+import { Plus, Edit, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { api } from '../../shared/services/api';
+import { forgetCatalogue } from '../restaurants/restaurantService';
 import { Button } from '../../shared/components/Button';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
-import toast from 'react-hot-toast';
-import { restaurantError } from '../../shared/utils/adminChecks';
 import { img } from '../../shared/utils/img';
+import { useAuthStore } from '../auth/store/useAuthStore';
+import { Title, Empty, Dialog, Field, card } from './parts';
+import { PhotoPicker } from './PhotoPicker';
 
-const EMPTY_FORM = {
-  name: '', image: '', cuisines: '', city: 'Islamabad',
-  rating: 4.0, reviewCount: 0, deliveryTimeMins: 30, deliveryFee: 49,
-  minOrder: 300, priceRange: 2, isOpen: true, hasOffers: false,
-  description: '', address: '', distanceMocked: 1.0,
-};
+const EMPTY = { name: '', image: img('restaurant-dark'), cuisines: '', city: 'Islamabad', priceRange: 2, deliveryTimeMins: 30, deliveryFee: 49, minOrder: 300, address: '', description: '', hasOffers: false };
+export const STATUS_LABEL = { draft: 'Draft', live: 'Published', suspended: 'Suspended' };
 
-export function RestaurantsAdmin() {
-  const qc = useQueryClient();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-
-  const { data: restaurants = [], isLoading } = useQuery({
-    queryKey: ['restaurants', {}],
-    queryFn: () => fetchRestaurants({}),
-  });
-
-  const { mutate: save, isPending: saving } = useMutation({
-    mutationFn: () => {
-      const data = {
-        ...form,
-        image: form.image.trim() || img('restaurant-dark'),
-        cuisines: form.cuisines.split(',').map(c => c.trim()).filter(Boolean),
-        rating: parseFloat(form.rating),
-        reviewCount: parseInt(form.reviewCount, 10),
-        deliveryTimeMins: parseInt(form.deliveryTimeMins, 10),
-        deliveryFee: parseInt(form.deliveryFee, 10),
-        minOrder: parseInt(form.minOrder, 10),
-        priceRange: parseInt(form.priceRange, 10),
-      };
-      if (editTarget) return updateRestaurant(editTarget.id, data);
-      return createRestaurant(data);
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['restaurants'] });
-      toast.success(editTarget ? 'Restaurant updated' : 'Restaurant created');
-      closeModal();
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
-  const { mutate: remove } = useMutation({
-    mutationFn: deleteRestaurant,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['restaurants'] }); toast.success('Restaurant deleted'); },
-    onError: (err) => toast.error(err.message),
-  });
-
-  const { mutate: toggleOpen } = useMutation({
-    mutationFn: ({ id, isOpen }) => updateRestaurant(id, { isOpen }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['restaurants'] }),
-  });
-
-  function openCreate() {
-    setEditTarget(null);
-    setForm(EMPTY_FORM);
-    setModalOpen(true);
-  }
-
-  function openEdit(r) {
-    setEditTarget(r);
-    setForm({ ...r, cuisines: r.cuisines.join(', ') });
-    setModalOpen(true);
-  }
-
-  function closeModal() {
-    setModalOpen(false);
-    setEditTarget(null);
-    setForm(EMPTY_FORM);
-  }
-
-  function handleDelete(r) {
-    if (window.confirm(`Delete "${r.name}"? This cannot be undone.`)) {
-      remove(r.id);
-    }
-  }
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black" style={{ color: 'var(--color-text-primary)' }}>Restaurants</h1>
-        <Button onClick={openCreate} size="sm"><Plus className="w-4 h-4" />Add Restaurant</Button>
-      </div>
-
-      {isLoading ? (
-        <div className="flex justify-center py-12"><LoadingSpinner size="lg" /></div>
-      ) : (
-        <div
-          className="rounded-2xl overflow-hidden"
-          style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
-        >
-          <table className="w-full text-sm">
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--color-border)', backgroundColor: 'var(--color-bg-secondary)' }}>
-                {['Restaurant', 'City', 'Rating', 'Min Order', 'Status', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-secondary)' }}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {restaurants.map((r, idx) => (
-                <tr
-                  key={r.id}
-                  style={{
-                    borderBottom: idx < restaurants.length - 1 ? '1px solid var(--color-border)' : 'none',
-                  }}
-                >
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <img src={r.image} alt={r.name} className="w-10 h-10 rounded-lg object-cover shrink-0" />
-                      <div>
-                        <p className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{r.name}</p>
-                        <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{r.cuisines.join(', ')}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3" style={{ color: 'var(--color-text-secondary)' }}>{r.city}</td>
-                  <td className="px-4 py-3">
-                    <span className="font-semibold" style={{ color: 'var(--color-rating)' }}>{Number(r.rating).toFixed(1)}</span>
-                  </td>
-                  <td className="px-4 py-3" style={{ color: 'var(--color-text-secondary)' }}>{formatCurrency(r.minOrder)}</td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => toggleOpen({ id: r.id, isOpen: !r.isOpen })}
-                      className="flex items-center gap-1.5 text-xs font-semibold"
-                      style={{ color: r.isOpen ? 'var(--color-success)' : 'var(--color-text-muted)' }}
-                    >
-                      {r.isOpen ? <ToggleRight className="w-5 h-5" /> : <ToggleLeft className="w-5 h-5" />}
-                      {r.isOpen ? 'Open' : 'Closed'}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => openEdit(r)} className="hover:opacity-70 transition-opacity" style={{ color: 'var(--color-brand)' }}>
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button onClick={() => handleDelete(r)} className="hover:opacity-70 transition-opacity" style={{ color: 'var(--color-error)' }}>
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'var(--color-surface-overlay)' }}>
-          <div className="w-full max-w-xl rounded-2xl overflow-hidden" style={{ backgroundColor: 'var(--color-surface)', boxShadow: 'var(--shadow-modal)', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
-              <h2 className="font-bold" style={{ color: 'var(--color-text-primary)' }}>
-                {editTarget ? 'Edit Restaurant' : 'Add Restaurant'}
-              </h2>
-              <button onClick={closeModal} style={{ color: 'var(--color-text-muted)' }}><X className="w-4 h-4" /></button>
-            </div>
-            <div className="p-6 space-y-4">
-              <FormRow label="Name"><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} /></FormRow>
-              <FormRow label="Image URL"><input className="admin-input" value={form.image} onChange={e => setForm(p => ({ ...p, image: e.target.value }))} /></FormRow>
-              <FormRow label="Cuisines (comma-separated)"><input className="admin-input" value={form.cuisines} onChange={e => setForm(p => ({ ...p, cuisines: e.target.value }))} /></FormRow>
-              <FormRow label="City">
-                <select className="admin-input" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))}>
-                  {['Islamabad', 'Lahore', 'Karachi', 'Rawalpindi', 'Peshawar', 'Quetta'].map(c => <option key={c}>{c}</option>)}
-                </select>
-              </FormRow>
-              <div className="grid grid-cols-2 gap-4">
-                <FormRow label="Rating"><input type="number" step="0.1" min="0" max="5" className="admin-input" value={form.rating} onChange={e => setForm(p => ({ ...p, rating: e.target.value }))} /></FormRow>
-                <FormRow label="Delivery Time (mins)"><input type="number" className="admin-input" value={form.deliveryTimeMins} onChange={e => setForm(p => ({ ...p, deliveryTimeMins: e.target.value }))} /></FormRow>
-                <FormRow label="Delivery Fee (₨)"><input type="number" className="admin-input" value={form.deliveryFee} onChange={e => setForm(p => ({ ...p, deliveryFee: e.target.value }))} /></FormRow>
-                <FormRow label="Min Order (₨)"><input type="number" className="admin-input" value={form.minOrder} onChange={e => setForm(p => ({ ...p, minOrder: e.target.value }))} /></FormRow>
-              </div>
-              <FormRow label="Address"><input className="admin-input" value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} /></FormRow>
-              <FormRow label="Description"><textarea rows={3} className="admin-input resize-none" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></FormRow>
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--color-text-secondary)' }}>
-                  <input type="checkbox" checked={form.isOpen} onChange={e => setForm(p => ({ ...p, isOpen: e.target.checked }))} style={{ accentColor: 'var(--color-brand)' }} />
-                  Open now
-                </label>
-                <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--color-text-secondary)' }}>
-                  <input type="checkbox" checked={form.hasOffers} onChange={e => setForm(p => ({ ...p, hasOffers: e.target.checked }))} style={{ accentColor: 'var(--color-brand)' }} />
-                  Has Offers
-                </label>
-              </div>
-            </div>
-            <div className="flex gap-3 px-6 pb-6">
-              <Button variant="ghost" onClick={closeModal} className="flex-1">Cancel</Button>
-              <Button onClick={() => { const error = restaurantError(form); if (error) toast.error(error); else save(); }} loading={saving} className="flex-1">
-                <Check className="w-4 h-4" />
-                {editTarget ? 'Save Changes' : 'Create Restaurant'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+export function useMyKitchens() {
+  return useQuery({ queryKey: ['manage', 'restaurants'], queryFn: () => api('/manage/restaurants').then((d) => d.restaurants), staleTime: 0 });
 }
 
-function FormRow({ label, children }) {
+export function RestaurantsAdmin() {
+  const client = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const { data: kitchens, error } = useMyKitchens();
+  const [form, setForm] = useState(null);
+  const [find, setFind] = useState('');
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+
+  const refresh = () => { forgetCatalogue(); client.invalidateQueries({ queryKey: ['manage'] }); client.invalidateQueries({ queryKey: ['restaurants'] }); };
+  const run = useMutation({
+    mutationFn: ({ path, method, body }) => api(path, { method, body }),
+    onSuccess: (_, v) => { refresh(); if (v.done) toast.success(v.done); setForm(null); },
+    onError: (e) => toast.error(e.message),
+  });
+  const save = () => run.mutate(form.id
+    ? { path: `/manage/restaurants/${form.id}`, method: 'PATCH', body: form, done: 'Kitchen saved' }
+    : { path: '/manage/restaurants', method: 'POST', body: form, done: 'Kitchen added. Add dishes, then publish it.' });
+  const patch = (r, body, done) => run.mutate({ path: `/manage/restaurants/${r.id}`, method: 'PATCH', body, done });
+
+  if (error) return <Empty title="Could not load kitchens" text={error.message} />;
+  if (!kitchens) return <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>;
+  const shown = kitchens.filter((r) => `${r.name} ${r.city}`.toLowerCase().includes(find.toLowerCase()));
+
   return (
-    <div>
-      <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--color-text-secondary)' }}>{label}</label>
-      {children}
+    <div className="space-y-4">
+      <Title note="Publish a kitchen once its menu has at least one dish." action={<Button size="sm" onClick={() => setForm(EMPTY)}><Plus className="w-4 h-4" />Add kitchen</Button>}>Kitchens</Title>
+      {kitchens.length > 6 && <input className="admin-input w-full max-w-xs" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Filter by name or city" aria-label="Filter kitchens" />}
+      {!kitchens.length && <Empty title="No kitchen yet" text="Add your kitchen to start building its menu." action={<Button onClick={() => setForm(EMPTY)}>Add your kitchen</Button>} />}
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {shown.map((r) => (
+          <article key={r.id} className="rounded-2xl border p-4 flex gap-4 min-w-0" style={card}>
+            <img src={r.image} alt="" loading="lazy" className="w-20 h-20 rounded-xl object-cover shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="font-bold truncate">{r.name}</p>
+              <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>{r.city} · {r.cuisines.join(', ')} · min {formatCurrency(r.minOrder)}</p>
+              <p className="text-xs font-semibold mt-1" style={{ color: r.status === 'live' ? 'var(--color-success)' : 'var(--color-error)' }}>{STATUS_LABEL[r.status]} · {r.isOpen ? 'Open' : 'Closed'}</p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2 text-xs font-bold">
+                <button className="cursor-pointer underline" onClick={() => patch(r, { isOpen: !r.isOpen })}>{r.isOpen ? 'Close for now' : 'Open'}</button>
+                {r.status === 'draft' && <button className="cursor-pointer underline" style={{ color: 'var(--color-brand)' }} onClick={() => patch(r, { status: 'live' }, `${r.name} is published`)}>Publish</button>}
+                {r.status === 'live' && <button className="cursor-pointer underline" onClick={() => patch(r, { status: 'draft' }, 'Moved to draft')}>Unpublish</button>}
+                {user.isAdmin && <button className="cursor-pointer underline" onClick={() => patch(r, { status: r.status === 'suspended' ? 'draft' : 'suspended' })}>{r.status === 'suspended' ? 'Lift suspension' : 'Suspend'}</button>}
+                <Link to={`/admin/menu-items?kitchen=${r.id}`} className="underline">Menu</Link>
+                <Link to={`/restaurant/${r.id}`} className="underline">View</Link>
+                <button aria-label={`Edit ${r.name}`} className="cursor-pointer" onClick={() => setForm({ ...r, cuisines: r.cuisines.join(', ') })}><Edit className="w-4 h-4" /></button>
+                <button aria-label={`Delete ${r.name}`} className="cursor-pointer" style={{ color: 'var(--color-error)' }} onClick={() => window.confirm(`Delete "${r.name}"? This cannot be undone.`) && run.mutate({ path: `/manage/restaurants/${r.id}`, method: 'DELETE', done: 'Kitchen deleted' })}><Trash2 className="w-4 h-4" /></button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {form && (
+        <Dialog title={form.id ? 'Edit kitchen' : 'Add kitchen'} onClose={() => setForm(null)} footer={<>
+          <Button variant="ghost" className="flex-1" onClick={() => setForm(null)}>Cancel</Button>
+          <Button className="flex-1" loading={run.isPending} onClick={save}>{form.id ? 'Save changes' : 'Add kitchen'}</Button>
+        </>}>
+          <Field label="Name"><input className="admin-input" value={form.name} onChange={set('name')} /></Field>
+          <PhotoPicker value={form.image} onChange={(image) => setForm({ ...form, image })} />
+          <Field label="Cuisines, separated by commas"><input className="admin-input" value={form.cuisines} onChange={set('cuisines')} placeholder="Pakistani, BBQ" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="City"><select className="admin-input" value={form.city} onChange={set('city')}>{['Islamabad', 'Lahore', 'Karachi', 'Rawalpindi', 'Peshawar', 'Quetta'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+            <Field label="Price level"><select className="admin-input" value={form.priceRange} onChange={set('priceRange')}><option value={1}>$</option><option value={2}>$$</option><option value={3}>$$$</option></select></Field>
+            <Field label="Delivery time (min)"><input type="number" className="admin-input" value={form.deliveryTimeMins} onChange={set('deliveryTimeMins')} /></Field>
+            <Field label="Delivery fee (Rs)"><input type="number" className="admin-input" value={form.deliveryFee} onChange={set('deliveryFee')} /></Field>
+            <Field label="Minimum order (Rs)"><input type="number" className="admin-input" value={form.minOrder} onChange={set('minOrder')} /></Field>
+          </div>
+          <Field label="Street address"><input className="admin-input" value={form.address} onChange={set('address')} /></Field>
+          <Field label="Description"><textarea rows={3} className="admin-input resize-none" value={form.description} onChange={set('description')} /></Field>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.hasOffers} onChange={(e) => setForm({ ...form, hasOffers: e.target.checked })} style={{ accentColor: 'var(--color-brand)' }} /> Show the Offers badge</label>
+        </Dialog>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { X, Minus, Plus, Trash2, ChevronRight, Tag } from 'lucide-react';
 import { useCartStore } from './store/useCartStore';
 import { useAuthStore } from '../auth/store/useAuthStore';
-import { cartTotals } from '../../shared/utils/pricing';
+import { cartTotals } from '../../../shared/pricing';
 import { useRestaurant } from './useRestaurant';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { Button } from '../../shared/components/Button';

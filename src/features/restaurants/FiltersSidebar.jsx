@@ -43,14 +43,14 @@ export function FiltersSidebar({
   const sortOptionsList = mode === 'pickup'
     ? [
         { value: 'default', label: 'Relevance' },
-        { value: 'distance', label: 'Distance' },
+        { value: 'delivery_fee', label: 'Lowest delivery fee' },
         { value: 'rating', label: 'Top rated' },
         { value: 'min_order', label: 'Lowest min. order' },
       ]
     : [
         { value: 'default', label: 'Relevance' },
         { value: 'delivery_time', label: 'Fastest delivery' },
-        { value: 'distance', label: 'Distance' },
+        { value: 'delivery_fee', label: 'Lowest delivery fee' },
         { value: 'rating', label: 'Top rated' },
       ];
 
@@ -162,7 +162,7 @@ export function FiltersSidebar({
                 className="w-4 h-4 rounded"
                 style={{ accentColor: 'var(--color-brand)' }}
               />
-              <span className="font-medium">Accepts vouchers</span>
+              <span className="font-medium">Has offers</span>
             </label>
           </div>
 

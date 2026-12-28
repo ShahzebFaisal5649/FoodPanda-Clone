@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import { useCartStore } from '../cart/store/useCartStore';
-import { cartTotals } from '../../shared/utils/pricing';
+import { cartTotals } from '../../../shared/pricing';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { Button } from '../../shared/components/Button';
 

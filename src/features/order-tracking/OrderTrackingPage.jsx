@@ -1,12 +1,12 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MapPin } from 'lucide-react';
-import { fetchOrderById, updateOrderStatus, stepsFor, getStatusIndex } from './orderService';
-import { liveState, canCancel } from './tracking';
+import toast from 'react-hot-toast';
+import { fetchOrderById, cancelOrder, stepsFor, getStatusIndex, etaLabel } from './orderService';
+import { liveState, canCancel } from '../../../shared/tracking';
 import { useNow } from './useLiveOrders';
 import { DeliveryScene } from './DeliveryScene';
 import { STEP_ICONS } from './stepIcons';
-import { useAuthStore } from '../auth/store/useAuthStore';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
@@ -14,14 +14,13 @@ import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 export function OrderTrackingPage() {
   const { id } = useParams();
 
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const now = useNow();
 
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', id],
-    queryFn: () => fetchOrderById(id).then((o) => o ?? null),
-    refetchInterval: 5000, // picks up admin changes
+    queryFn: () => fetchOrderById(id),
+    refetchInterval: 5000, // picks up changes from the kitchen
   });
 
   if (isLoading) {
@@ -32,7 +31,7 @@ export function OrderTrackingPage() {
     );
   }
 
-  if (!order || (order.userId !== user.id && !user.isAdmin)) {
+  if (!order) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center gap-3">
         <p style={{ color: 'var(--color-text-primary)' }}>Order not found.</p>
@@ -46,14 +45,14 @@ export function OrderTrackingPage() {
   const statusIdx = getStatusIndex(live.status);
   const cancelled = live.status === 'cancelled';
   const currentStep = cancelled
-    ? { key: 'cancelled', label: 'Order cancelled', desc: 'Nothing will be delivered or charged.' }
+    ? { key: 'cancelled', label: 'Order cancelled', desc: 'Nothing will be delivered and nothing is owed.' }
     : steps[statusIdx];
   const CurrentIcon = STEP_ICONS[currentStep.key];
   const pickup = order.deliveryType === 'pickup';
 
   async function cancel() {
     if (!window.confirm('Cancel this order?')) return;
-    await updateOrderStatus(order.id, 'cancelled');
+    await cancelOrder(order.id).catch((e) => toast.error(e.message));
     queryClient.invalidateQueries({ queryKey: ['order', id] });
     queryClient.invalidateQueries({ queryKey: ['orders'] });
   }
@@ -96,18 +95,17 @@ export function OrderTrackingPage() {
             <p className="font-bold text-lg">{currentStep.label}</p>
             <p className="text-sm opacity-85 mt-0.5">{currentStep.desc}</p>
           </div>
-          {!cancelled && live.etaSec > 0 && (
-            <p className="ml-auto text-right shrink-0"><span className="block text-2xl font-black tabular-nums">0:{String(live.etaSec).padStart(2, '0')}</span><span className="text-xs opacity-80">{pickup ? 'ready in' : 'arriving in'}</span></p>
+          {!cancelled && order.auto && live.etaSec > 0 && (
+            <p className="ml-auto text-right shrink-0"><span className="block text-2xl font-black tabular-nums">{etaLabel(live.etaSec)}</span><span className="text-xs opacity-80">estimated</span></p>
           )}
         </div>
 
         {!cancelled && !pickup && <DeliveryScene progress={live.ride} from={order.restaurantName} />}
 
-        {!cancelled && !pickup && statusIdx >= 2 && (
-          <div className="rise flex items-center gap-4 rounded-2xl p-4 border" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
-            <span className="w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-white" style={{ background: '#4a3b2c' }}>HR</span>
-            <p className="text-sm"><span className="block font-extrabold">Hamza R. · your rider</span><span style={{ color: 'var(--color-text-secondary)' }}>Motorbike · simulated rider</span></p>
-          </div>
+        {!cancelled && live.status !== 'delivered' && (
+          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+            {order.auto ? 'Progress shown here is estimated from the time you ordered.' : 'The kitchen updates this order; the page refreshes by itself.'} Pay {formatCurrency(order.total)} in cash {pickup ? 'at the counter' : 'at the door'}.
+          </p>
         )}
 
         {canCancel(order, now) && (

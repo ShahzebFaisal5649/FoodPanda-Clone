@@ -1,46 +1,43 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  MapPin, Banknote, CreditCard, Bike, Store, Tag, X, CheckCircle, ChevronRight,
+  MapPin, Banknote, Bike, Store, Tag, X, CheckCircle, ChevronRight, Phone,
 } from 'lucide-react';
 import { useCartStore } from '../cart/store/useCartStore';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
-import { createOrder, validatePromoCode } from '../order-tracking/orderService';
-import { cartTotals } from '../../shared/utils/pricing';
+import { createOrder, validatePromoCode, newClientKey } from '../order-tracking/orderService';
+import { TIPS, cartTotals } from '../../../shared/pricing';
+import { useAddresses } from '../account/useAddresses';
+import { fetchPromos } from '../shops/catalogueService';
+import { forgetCatalogue } from '../restaurants/restaurantService';
 import { useRestaurant } from '../cart/useRestaurant';
 import { Button } from '../../shared/components/Button';
 import { EmptyState } from '../../shared/components/EmptyState';
-import { Input } from '../../shared/components/Input';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
-import {
-  formatCardNumber, formatExpiry,
-  isValidCardNumber, isValidExpiry, isValidCVV,
-} from '../../shared/utils/validators';
 import toast from 'react-hot-toast';
 
 export function CheckoutPage() {
   const { items, restaurantId, restaurantName, promoCode, clearCart, setPromoCode, removePromoCode } = useCartStore();
   const { user } = useAuthStore();
-  const { address } = useLocationStore();
+  const { address, city } = useLocationStore();
+  const { addresses } = useAddresses();
+  const { data: promos = [] } = useQuery({ queryKey: ['promos'], queryFn: fetchPromos });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [deliveryType, setDeliveryType] = useState('delivery');
-  const [deliveryAddress, setDeliveryAddress] = useState(address || '');
+  const [typed, setDeliveryAddress] = useState(null);
+  const saved = addresses.find((a) => a.isDefault) || addresses[0];
+  // Until the field is edited it shows the saved default, or the street picked in the header.
+  const deliveryAddress = typed ?? (saved ? `${saved.line}, ${saved.city}` : address !== city ? `${address}, ${city}` : '');
+  const [phone, setPhone] = useState(user.phone || '');
+  const [clientKey] = useState(newClientKey);
   const [promoInput, setPromoInput] = useState('');
   const [promoError, setPromoError] = useState('');
   const [tip, setTip] = useState(0);
   const [note, setNote] = useState('');
-
-  // Payment form
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardName, setCardName] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvv, setCvv] = useState('');
-  const [paymentErrors, setPaymentErrors] = useState({});
-  const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'cod'
 
   const restaurant = useRestaurant(restaurantId);
   const { subtotal, discount, deliveryFee, total } = cartTotals(items, promoCode, restaurant?.deliveryFee ?? 0, deliveryType === 'pickup', tip);
@@ -64,50 +61,26 @@ export function CheckoutPage() {
   });
 
   const { mutate: placeOrder, isPending: placingOrder } = useMutation({
-    mutationFn: () => {
-      return createOrder({
-        userId: user.id,
-        restaurantId,
-        restaurantName,
-        items: items.map(i => ({
-          menuItemId: i.menuItemId,
-          name: i.name,
-          qty: i.qty,
-          variantLabel: i.variantLabel,
-          priceAtOrder: i.price,
-        })),
-        subtotal,
-        deliveryFee,
-        discount,
-        total,
-        tip: tipPaid,
-        note: note.trim(),
-        paymentMethod,
-        status: 'placed',
-        deliveryType,
-        address: deliveryType === 'delivery' ? deliveryAddress : restaurantName,
-        promoCode: discount > 0 ? promoCode.code : null,
-      });
-    },
-    onSuccess: (orderId) => {
+    mutationFn: () => createOrder({
+      restaurantId,
+      items: items.map(({ menuItemId, qty, variantLabel }) => ({ menuItemId, qty, variantLabel })),
+      deliveryType,
+      address: deliveryAddress.trim(),
+      phone: phone.trim(),
+      note: note.trim(),
+      tip: tipPaid,
+      promoCode: discount > 0 ? promoCode.code : null,
+      clientKey,
+    }),
+    onSuccess: ({ id: orderId }) => {
       clearCart();
+      forgetCatalogue();
       queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
       toast.success('Order placed');
       navigate(`/order-confirmation/${orderId}`);
     },
-    onError: () => toast.error('Failed to place order. Please try again.'),
+    onError: (e) => toast.error(e.message),
   });
-
-  function validatePayment() {
-    if (paymentMethod === 'cod') return true;
-    const errs = {};
-    if (!isValidCardNumber(cardNumber)) errs.cardNumber = 'Enter a valid 16-digit card number';
-    if (!cardName.trim()) errs.cardName = 'Cardholder name is required';
-    if (!isValidExpiry(expiry)) errs.expiry = 'Enter a valid expiry (MM/YY)';
-    if (!isValidCVV(cvv)) errs.cvv = 'Enter a valid CVV (3-4 digits)';
-    setPaymentErrors(errs);
-    return Object.keys(errs).length === 0;
-  }
 
   function handlePlaceOrder() {
     if (items.length === 0) { toast.error('Your cart is empty'); return; }
@@ -115,13 +88,13 @@ export function CheckoutPage() {
     if (deliveryType === 'delivery' && !deliveryAddress.trim()) {
       toast.error('Please enter a delivery address'); return;
     }
-    if (!validatePayment()) { toast.error('Please fix payment details'); return; }
+    if (!/^\+?[0-9 ()-]{7,20}$/.test(phone.trim())) { toast.error('Enter a phone number the rider can call'); return; }
     placeOrder();
   }
 
   if (items.length === 0) {
     return (
-      <EmptyState className="min-h-[60vh] justify-center" title="Your cart is empty" text="Add a dish or two and come back to check out." action="Browse restaurants" onAction={() => navigate('/')} />
+      <EmptyState className="min-h-[60vh] justify-center" title="Your cart is empty" text="Add a dish or two and come back to check out." action="Browse restaurants" onAction={() => navigate('/restaurants')} />
     );
   }
 
@@ -163,10 +136,18 @@ export function CheckoutPage() {
             {/* Delivery Address */}
             {deliveryType === 'delivery' && (
               <Section title="Delivery Address">
+                {addresses.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {addresses.map((a) => (
+                      <button key={a.id} type="button" onClick={() => setDeliveryAddress(`${a.line}, ${a.city}`)} aria-pressed={deliveryAddress === `${a.line}, ${a.city}`} className="press rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer" style={{ borderColor: deliveryAddress === `${a.line}, ${a.city}` ? 'var(--color-brand)' : 'var(--color-border)' }}>{a.label}</button>
+                    ))}
+                  </div>
+                )}
                 <div className="relative">
                   <MapPin className="absolute left-3 top-3 w-4 h-4" style={{ color: 'var(--color-brand)' }} />
                   <textarea
                     value={deliveryAddress}
+                    aria-label="Delivery address"
                     onChange={e => setDeliveryAddress(e.target.value)}
                     rows={2}
                     placeholder="Enter your full delivery address..."
@@ -181,81 +162,17 @@ export function CheckoutPage() {
               </Section>
             )}
 
-            {/* Payment */}
-            <Section title="Payment">
-              <div className="grid grid-cols-2 gap-3 mb-4">
-                {[
-                  { key: 'card', icon: CreditCard, label: 'Credit or debit card' },
-                  { key: 'cod', icon: Banknote, label: deliveryType === 'pickup' ? 'Cash at counter' : 'Cash on delivery' },
-                ].map(({ key, label, icon: Icon }) => (
-                  <button
-                    key={key}
-                    onClick={() => setPaymentMethod(key)}
-                    className="p-3 rounded-xl border-2 text-sm font-semibold transition-all"
-                    style={{
-                      borderColor: paymentMethod === key ? 'var(--color-brand)' : 'var(--color-border)',
-                      backgroundColor: paymentMethod === key ? 'var(--color-brand-light)' : 'var(--color-surface)',
-                      color: paymentMethod === key ? 'var(--color-brand)' : 'var(--color-text-secondary)',
-                    }}
-                  >
-                    <Icon className="inline w-4 h-4 mr-2 align-text-bottom" aria-hidden="true" />{label}
-                  </button>
-                ))}
-              </div>
-
-              {paymentMethod === 'card' && (
-                <div className="space-y-3">
-                  <Input
-                    id="card-number"
-                    label="Card Number"
-                    value={cardNumber}
-                    onChange={e => setCardNumber(formatCardNumber(e.target.value))}
-                    placeholder="1234 5678 9012 3456"
-                    maxLength={19}
-                    error={paymentErrors.cardNumber}
-                  />
-                  <Input
-                    id="card-name"
-                    label="Cardholder Name"
-                    value={cardName}
-                    onChange={e => { setCardName(e.target.value); setPaymentErrors(p => ({ ...p, cardName: '' })); }}
-                    placeholder="Ayesha Demo"
-                    error={paymentErrors.cardName}
-                  />
-                  <div className="grid grid-cols-2 gap-3">
-                    <Input
-                      id="card-expiry"
-                      label="Expiry (MM/YY)"
-                      value={expiry}
-                      onChange={e => setExpiry(formatExpiry(e.target.value))}
-                      placeholder="MM/YY"
-                      maxLength={5}
-                      error={paymentErrors.expiry}
-                    />
-                    <Input
-                      id="card-cvv"
-                      label="CVV"
-                      value={cvv}
-                      onChange={e => { setCvv(e.target.value.replace(/\D/g, '').slice(0, 4)); setPaymentErrors(p => ({ ...p, cvv: '' })); }}
-                      placeholder="123"
-                      maxLength={4}
-                      type="password"
-                      error={paymentErrors.cvv}
-                    />
-                  </div>
-                  <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                    Demo only. Card details stay on this device and no charge is made.
-                  </p>
-                </div>
-              )}
-
-              {paymentMethod === 'cod' && (
-                <div
-                  className="p-3 rounded-xl text-sm"
-                  style={{ backgroundColor: 'var(--color-warning-bg)', color: 'var(--color-text-secondary)' }}
-                >
-                  {deliveryType === 'pickup' ? 'Pay with cash when you collect your order.' : 'Pay with cash when your order arrives at the door.'}
-                </div>
+            <Section title="Contact and payment">
+              <label className="relative block mb-3">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--color-brand)' }} />
+                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Phone number" autoComplete="tel" placeholder="Phone number for the rider" className="input-base w-full pl-10 pr-4 py-2.5 text-sm" />
+              </label>
+              <p className="flex items-center gap-2 p-3 rounded-xl text-sm font-semibold" style={{ backgroundColor: 'var(--color-warning-bg)' }}>
+                <Banknote className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {deliveryType === 'pickup' ? 'Pay with cash when you collect your order.' : 'Cash on delivery. Pay the rider at the door.'}
+              </p>
+              {restaurant && !restaurant.partner && (
+                <p className="mt-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>This listing is illustrative: the order is recorded and tracked by estimate, and no food is dispatched.</p>
               )}
             </Section>
 
@@ -270,7 +187,7 @@ export function CheckoutPage() {
               />
               {deliveryType === 'delivery' && (
                 <div className="flex flex-wrap items-center gap-2 mt-3" role="group" aria-label="Rider tip">
-                  {[0, 50, 100, 200].map(value => (
+                  {TIPS.map(value => (
                     <button
                       key={value}
                       onClick={() => setTip(value)}
@@ -333,9 +250,9 @@ export function CheckoutPage() {
                   {promoError && (
                     <p className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{promoError}</p>
                   )}
-                  <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                    Try: ZEST20, SAVE100, BIGORDER
-                  </p>
+                  {promos.length > 0 && (
+                    <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>Current codes: {promos.map((p) => p.code).join(', ')}</p>
+                  )}
                 </div>
               )}
             </Section>

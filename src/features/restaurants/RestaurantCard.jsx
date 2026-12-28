@@ -30,7 +30,8 @@ export function RestaurantCard({ restaurant, mode }) {
     <Link
       to={`/restaurant/${restaurant.id}`}
       id={`restaurant-card-${restaurant.id}`}
-      className="group lift rise block rounded-2xl overflow-hidden"
+      className="group lift block rounded-2xl overflow-hidden"
+      data-reveal=""
       style={{
         backgroundColor: 'var(--color-surface)',
         border: '1px solid var(--color-border)',
@@ -121,13 +122,13 @@ export function RestaurantCard({ restaurant, mode }) {
         <div className="flex items-center gap-3 flex-wrap">
           {/* Rating */}
           <span className="flex items-center gap-1">
-            <Star className="w-4 h-4" style={{ color: 'var(--color-rating)', fill: 'var(--color-rating)' }} />
-            <span className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-              {Number(restaurant.rating).toFixed(1)}
-            </span>
-            <span className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-              ({restaurant.reviewCount})
-            </span>
+            <Star className="w-4 h-4" style={{ color: 'var(--color-rating)', fill: restaurant.reviewCount ? 'var(--color-rating)' : 'none' }} />
+            {restaurant.reviewCount ? (
+              <>
+                <span className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>{restaurant.rating.toFixed(1)}</span>
+                <span className="text-sm" style={{ color: 'var(--color-text-muted)' }}>({restaurant.reviewCount})</span>
+              </>
+            ) : <span className="text-sm" style={{ color: 'var(--color-text-muted)' }}>No reviews yet</span>}
           </span>
 
           {mode === 'pickup' ? (
@@ -135,13 +136,7 @@ export function RestaurantCard({ restaurant, mode }) {
             <span className="flex items-center gap-1">
               <Clock className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
               <span className="text-sm font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                {(() => {
-                  const minTime = Math.max(5, Math.floor(restaurant.deliveryTimeMins / 2));
-                  const maxTime = Math.max(15, restaurant.deliveryTimeMins - 5);
-                  const dist = restaurant.distanceMocked || 1.2;
-                  const distanceStr = dist >= 1 ? `${dist.toFixed(1)} km` : `${Math.round(dist * 1000)} m`;
-                  return `${minTime}-${maxTime} min • ${distanceStr} away`;
-                })()}
+                Ready in about {Math.max(10, Math.round(restaurant.deliveryTimeMins / 2))} min
               </span>
             </span>
           ) : (

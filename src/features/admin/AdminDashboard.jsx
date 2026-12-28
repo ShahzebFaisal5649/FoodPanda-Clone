@@ -1,128 +1,70 @@
-import { liveState } from '../order-tracking/tracking';
 import { useQuery } from '@tanstack/react-query';
-import { UtensilsCrossed, ShoppingBag, Users, Star, DollarSign } from 'lucide-react';
-import { db } from '../../shared/services/db';
+import { Link } from 'react-router-dom';
+import { api } from '../../shared/services/api';
+import { Scene3D } from '../../shared/three/Scene3D';
+import { CountUp } from '../../shared/components/CountUp';
+import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
+import { Button } from '../../shared/components/Button';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
+import { useAuthStore } from '../auth/store/useAuthStore';
+import { Title, Empty, card } from './parts';
 
-async function fetchDashboardStats() {
-  const [restaurants, orders, users, reviews] = await Promise.all([
-    db.restaurants.count(),
-    db.orders.toArray().then((list) => list.map((o) => ({ ...o, status: liveState(o).status }))),
-    db.users.count(),
-    db.reviews.count(),
-  ]);
-  const revenue = orders
-    .filter(o => o.status === 'delivered')
-    .reduce((sum, o) => sum + (o.total || 0), 0);
-  const recent = orders
-    .sort((a, b) => new Date(b.placedAt) - new Date(a.placedAt))
-    .slice(0, 5);
-  return { restaurants, orders: orders.length, users, reviews, revenue, recent };
-}
-
-const STATUS_COLORS = {
-  placed: '#3B82F6',
-  preparing: '#F59E0B',
-  picked_up: '#10B981',
-  on_the_way: '#B03A18',
-  delivered: '#22C55E',
-  cancelled: '#EF4444',
-};
+const loadBars = () => import('../../shared/three/barsScene').then((m) => m.createBarsScene);
 
 export function AdminDashboard() {
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-dashboard'],
-    queryFn: fetchDashboardStats,
-  });
+  const user = useAuthStore((s) => s.user);
+  const { data, error } = useQuery({ queryKey: ['manage', 'summary'], queryFn: () => api('/manage/summary'), refetchInterval: 20000, staleTime: 0 });
+  if (error) return <Empty title="Could not load the overview" text={error.message} />;
+  if (!data) return <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>;
 
   const stats = [
-    { label: 'Restaurants', value: data?.restaurants ?? '—', icon: UtensilsCrossed, color: '#B03A18' },
-    { label: 'Total Orders', value: data?.orders ?? '—', icon: ShoppingBag, color: '#3B82F6' },
-    { label: 'Users', value: data?.users ?? '—', icon: Users, color: '#10B981' },
-    { label: 'Reviews', value: data?.reviews ?? '—', icon: Star, color: '#F59E0B' },
-    { label: 'Delivered Revenue', value: data?.revenue != null ? formatCurrency(data.revenue) : '—', icon: DollarSign, color: '#6B5B3E' },
+    ['Open orders', data.open], ['All orders', data.orders], ['Delivered value', data.revenue, formatCurrency],
+    ['Kitchens', data.restaurants], ['Reviews', data.reviews], ...(user.isAdmin ? [['Accounts', data.users]] : []),
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black" style={{ color: 'var(--color-text-primary)' }}>Dashboard</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>Orders, restaurants and customers at a glance.</p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        {stats.map(s => (
-          <div
-            key={s.label}
-            className="rounded-2xl p-5"
-            style={{
-              backgroundColor: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              boxShadow: 'var(--shadow-card)',
-            }}
-          >
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center mb-3"
-              style={{ backgroundColor: `${s.color}18` }}
-            >
-              <s.icon className="w-5 h-5" style={{ color: s.color }} />
-            </div>
-            <p className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>{s.label}</p>
-            <p className="text-xl font-black mt-0.5" style={{ color: 'var(--color-text-primary)' }}>
-              {isLoading ? '…' : s.value}
-            </p>
+      <Title note={user.isAdmin ? 'Everything across Zestrun.' : 'Your kitchens and their orders.'}>Overview</Title>
+      {!data.restaurants && (
+        <Empty title="Start with your kitchen" text="Add its details and a few dishes, then publish it so people can order." action={<Link to="/admin/restaurants"><Button>Add your kitchen</Button></Link>} />
+      )}
+      <dl className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        {stats.map(([label, value, format]) => (
+          <div key={label} className="rise rounded-xl border p-4" style={card}>
+            <dt className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>{label}</dt>
+            <dd className="text-2xl font-extrabold mt-1" style={{ fontFamily: 'var(--font-display)' }}><CountUp value={value} format={format} /></dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      {/* Recent orders */}
-      <div
-        className="rounded-2xl p-5"
-        style={{
-          backgroundColor: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
-        }}
-      >
-        <h2 className="text-base font-bold mb-4" style={{ color: 'var(--color-text-primary)' }}>Recent Orders</h2>
-        {data?.recent?.length === 0 ? (
-          <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>No orders yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {(data?.recent || []).map(order => (
-              <div
-                key={order.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl"
-                style={{ backgroundColor: 'var(--color-bg-secondary)' }}
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                    #{order.id} · {order.restaurantName}
-                  </p>
-                  <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                    {formatDateTime(order.placedAt)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span
-                    className="px-2 py-0.5 rounded-full text-xs font-semibold capitalize"
-                    style={{
-                      backgroundColor: `${STATUS_COLORS[order.status] || '#6B7280'}18`,
-                      color: STATUS_COLORS[order.status] || '#6B7280',
-                    }}
-                  >
-                    {order.status.replaceAll('_', ' ')}
-                  </span>
-                  <span className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
-                    {formatCurrency(order.total)}
-                  </span>
-                </div>
-              </div>
-            ))}
+      <section className="rounded-2xl border p-4 sm:p-5" style={card}>
+        <h2 className="font-bold">Orders, last 14 days</h2>
+        {data.days.some((d) => d.orders) ? (
+          <>
+            <Scene3D key={JSON.stringify(data.days)} load={loadBars} options={{ days: data.days }} className="h-64 sm:h-80" label={`Orders per day: ${data.days.map((d) => `${d.day} ${d.orders}`).join(', ')}`}
+              fallback={<ul className="text-sm mt-2">{data.days.filter((d) => d.orders).map((d) => <li key={d.day}>{d.day}: {d.orders} orders, {formatCurrency(d.value)}</li>)}</ul>} />
+            <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>Day of the month below each block, orders above it. Today is in yellow. Drag to turn.</p>
+          </>
+        ) : <p className="text-sm py-8 text-center" style={{ color: 'var(--color-text-secondary)' }}>The chart fills in with your first order.</p>}
+      </section>
+
+      <section className="rounded-2xl border p-4 sm:p-5" style={card}>
+        <div className="flex justify-between gap-3 mb-2">
+          <h2 className="font-bold">Latest orders</h2>
+          <Link to="/admin/orders" className="text-sm font-bold" style={{ color: 'var(--color-brand)' }}>All orders</Link>
+        </div>
+        {!data.recent.length && <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>No orders yet.</p>}
+        {data.recent.map((o) => (
+          <div key={o.id} className="flex items-center justify-between gap-3 py-3 border-t text-sm" style={{ borderColor: 'var(--color-border)' }}>
+            <div className="min-w-0">
+              <p className="font-semibold truncate">#{o.id} · {o.restaurantName}</p>
+              <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>{formatDateTime(o.placedAt)} · {o.live.replaceAll('_', ' ')}</p>
+            </div>
+            <span className="font-bold shrink-0">{formatCurrency(o.total)}</span>
           </div>
-        )}
-      </div>
+        ))}
+      </section>
     </div>
   );
 }

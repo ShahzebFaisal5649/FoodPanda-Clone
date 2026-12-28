@@ -2,18 +2,19 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   MapPin, ChevronDown, Search, ShoppingCart, Heart,
-  LogOut, ClipboardList, Shield, Menu, X,
+  LogOut, ClipboardList, Shield, Menu, X, UserRound,
 } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/store/useAuthStore';
 import { useCartStore } from '../../features/cart/store/useCartStore';
 import { useLocationStore } from '../store/useLocationStore';
 import { Logo } from './Logo';
-import { usePantryStore } from '../../features/pantry/usePantryStore';
+import { signOut } from '../../features/auth/session';
+import { Notifications } from './Notifications';
 import { ThemeToggle } from './ThemeToggle';
 import { AddressModal } from '../../features/address/AddressModal';
 
-export function Header({ onCartOpen }) {
-  const { user, logout } = useAuthStore();
+export function Header({ onCartOpen, onSearchOpen }) {
+  const { user } = useAuthStore();
   const items = useCartStore(s => s.items);
   const cartCount = items.reduce((sum, i) => sum + i.qty, 0);
   const { city, address } = useLocationStore();
@@ -22,24 +23,13 @@ export function Header({ onCartOpen }) {
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   const navigate = useNavigate();
 
-  function handleSearch(e) {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/?q=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery('');
-      setMobileMenuOpen(false);
-    }
-  }
-
-  function handleLogout() {
-    logout();
-    useCartStore.getState().resetForGuest();
-    usePantryStore.getState().clearCart();
+  async function handleLogout() {
     setUserMenuOpen(false);
+    setMobileMenuOpen(false);
+    await signOut();
     navigate('/');
   }
 
@@ -85,47 +75,27 @@ export function Header({ onCartOpen }) {
               <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
             </button>
 
-            {/* ── Search bar ────────────────────────────────────────────── */}
-            <form onSubmit={handleSearch} className="flex-1 hidden md:block">
-              <div className="relative">
-                <Search
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-                  style={{ color: 'var(--color-text-muted)' }}
-                />
-                <input
-                  id="header-search"
-                  type="search"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Search restaurants or cuisines..."
-                  className="w-full pl-9 pr-4 py-2 rounded-xl text-sm transition-all duration-150 focus:outline-none"
-                  style={{
-                    backgroundColor: 'var(--color-bg-secondary)',
-                    border: '1.5px solid var(--color-border)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                  onFocus={e => {
-                    e.target.style.borderColor = 'var(--color-brand)';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(176,58,24,0.18)';
-                  }}
-                  onBlur={e => {
-                    e.target.style.borderColor = 'var(--color-border)';
-                    e.target.style.boxShadow = 'none';
-                  }}
-                />
-              </div>
-            </form>
+            {/* ── Search ────────────────────────────────────────────────── */}
+            <button onClick={onSearchOpen} className="flex-1 hidden md:flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-left cursor-pointer min-w-0" style={{ backgroundColor: 'var(--color-bg-secondary)', border: '1.5px solid var(--color-border)', color: 'var(--color-text-muted)' }}>
+              <Search className="w-4 h-4 shrink-0" />
+              <span className="truncate">Search kitchens and dishes</span>
+              <kbd className="ml-auto hidden lg:block text-xs font-semibold">Ctrl K</kbd>
+            </button>
 
             {/* ── Right actions ──────────────────────────────────────────── */}
             <div className="flex items-center gap-1 ml-auto md:ml-0">
+              <button onClick={onSearchOpen} aria-label="Search" className="md:hidden w-9 h-9 rounded-full flex items-center justify-center" style={{ color: 'var(--color-text-secondary)' }}>
+                <Search className="w-5 h-5" />
+              </button>
               <ThemeToggle />
+              {user && <Notifications />}
 
               {/* Favorites — requires login */}
               <Link
                 to={user ? '/favorites' : '/login?next=/favorites'}
                 id="header-favorites-btn"
                 aria-label="Favorites"
-                className="relative w-9 h-9 rounded-full flex items-center justify-center hover:opacity-80 transition-opacity"
+                className="relative w-9 h-9 rounded-full hidden sm:flex items-center justify-center hover:opacity-80 transition-opacity"
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 <Heart className="w-5 h-5" />
@@ -189,9 +159,10 @@ export function Header({ onCartOpen }) {
                         </div>
                         <div className="py-1">
                           <MenuLink to="/orders" icon={ClipboardList} label="My Orders" onClick={() => setUserMenuOpen(false)} />
-                          <MenuLink to="/favorites" icon={Heart} label="Favorites" onClick={() => setUserMenuOpen(false)} />
-                          {user.isAdmin && (
-                            <MenuLink to="/admin" icon={Shield} label="Admin Panel" onClick={() => setUserMenuOpen(false)} />
+                          <MenuLink to="/favorites" icon={Heart} label="Favourites" onClick={() => setUserMenuOpen(false)} />
+                          <MenuLink to="/account" icon={UserRound} label="Account" onClick={() => setUserMenuOpen(false)} />
+                          {user.role !== 'customer' && (
+                            <MenuLink to="/admin" icon={Shield} label="Kitchen studio" onClick={() => setUserMenuOpen(false)} />
                           )}
                           <button
                             onClick={handleLogout}
@@ -245,24 +216,6 @@ export function Header({ onCartOpen }) {
               className="md:hidden border-t pb-4"
               style={{ borderColor: 'var(--color-border)' }}
             >
-              <form onSubmit={handleSearch} className="pt-3 pb-2">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: 'var(--color-text-muted)' }} />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="Search restaurants..."
-                    className="w-full pl-9 pr-4 py-2 rounded-xl text-sm focus:outline-none"
-                    style={{
-                      backgroundColor: 'var(--color-bg-secondary)',
-                      border: '1.5px solid var(--color-border)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  />
-                </div>
-              </form>
-
               <button
                 onClick={() => { setAddressModalOpen(true); setMobileMenuOpen(false); }}
                 className="flex items-center gap-2 w-full px-1 py-2 text-sm"
@@ -278,8 +231,9 @@ export function Header({ onCartOpen }) {
                     {user.name}
                   </p>
                   <MobileMenuLink to="/orders" label="My Orders" onClick={() => setMobileMenuOpen(false)} />
-                  <MobileMenuLink to="/favorites" label="Favorites" onClick={() => setMobileMenuOpen(false)} />
-                  {user.isAdmin && <MobileMenuLink to="/admin" label="Admin Panel" onClick={() => setMobileMenuOpen(false)} />}
+                  <MobileMenuLink to="/favorites" label="Favourites" onClick={() => setMobileMenuOpen(false)} />
+                  <MobileMenuLink to="/account" label="Account" onClick={() => setMobileMenuOpen(false)} />
+                  {user.role !== 'customer' && <MobileMenuLink to="/admin" label="Kitchen studio" onClick={() => setMobileMenuOpen(false)} />}
                   <button onClick={handleLogout} className="w-full text-left px-1 py-2 text-sm" style={{ color: 'var(--color-error)' }}>
                     Logout
                   </button>
@@ -306,7 +260,7 @@ export function Header({ onCartOpen }) {
         <div className="border-t" style={{ borderColor: 'var(--color-border)' }}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <nav className="flex items-center gap-6 h-12 overflow-x-auto scrollbar-hide">
-              <TabLink to="/" label="Delivery" isActive={location.pathname === '/'} />
+              <TabLink to="/restaurants" label="Delivery" isActive={location.pathname.startsWith('/restaurant')} />
               <TabLink to="/pickup" label="Pickup" isActive={location.pathname === '/pickup'} />
               <TabLink to="/pantry" label="Pantry" isActive={location.pathname === '/pantry'} />
               {user && <TabLink to="/orders" label="Orders" isActive={location.pathname.startsWith('/order')} />}

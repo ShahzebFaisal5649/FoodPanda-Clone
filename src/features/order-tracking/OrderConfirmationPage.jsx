@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { liveState } from './tracking';
+import { liveState } from '../../../shared/tracking';
+import { Scene3D } from '../../shared/three/Scene3D';
 import { useNow } from './useLiveOrders';
-import { useAuthStore } from '../auth/store/useAuthStore';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, ClipboardList, Bike } from 'lucide-react';
 import { fetchOrderById, stepsFor, getStatusIndex } from './orderService';
@@ -13,16 +13,17 @@ import { useReorder } from './useReorder';
 import { STEP_ICONS } from './stepIcons';
 import { Printer, RotateCcw } from 'lucide-react';
 
+const loadBag = () => import('../../shared/three/bagScene').then((m) => m.createBagScene);
+
 export function OrderConfirmationPage() {
   const { id } = useParams();
 
-  const { user } = useAuthStore();
   const navigate = useNavigate();
   const now = useNow();
   const reorder = useReorder();
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', id],
-    queryFn: () => fetchOrderById(id).then((o) => o ?? null),
+    queryFn: () => fetchOrderById(id),
   });
 
   if (isLoading) {
@@ -33,7 +34,7 @@ export function OrderConfirmationPage() {
     );
   }
 
-  if (!order || (order.userId !== user.id && !user.isAdmin)) {
+  if (!order) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center gap-3">
         <p style={{ color: 'var(--color-text-primary)' }}>Order not found.</p>
@@ -61,14 +62,12 @@ export function OrderConfirmationPage() {
             boxShadow: 'var(--shadow-modal)',
           }}
         >
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
-            style={{ backgroundColor: 'var(--color-success-bg)' }}
-          >
-            <CheckCircle className="w-10 h-10" style={{ color: 'var(--color-success)' }} />
-          </div>
+          {status === 'cancelled' ? null : (
+            <Scene3D load={loadBag} options={{ count: order.items.length }} className="h-52 -mt-4 mb-2 no-print" label="Your dishes dropping into a delivery bag"
+              fallback={<CheckCircle className="w-12 h-12 mx-auto mb-4" style={{ color: 'var(--color-success)' }} />} />
+          )}
           <h1 className="text-2xl font-black mb-1" style={{ color: 'var(--color-text-primary)' }}>
-            {status === 'cancelled' ? 'Order cancelled' : 'Order confirmed'}
+            {status === 'cancelled' ? 'Order cancelled' : 'Order received'}
           </h1>
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
             Order #{order.id} · {formatDateTime(order.placedAt)}
@@ -176,6 +175,10 @@ export function OrderConfirmationPage() {
             </div>
           </div>
         </div>
+
+        <p className="text-sm text-center" style={{ color: 'var(--color-text-secondary)' }}>
+          Cash {order.deliveryType === 'pickup' ? 'at the counter' : 'on delivery'}: {formatCurrency(order.total)}
+        </p>
 
         {/* Actions */}
         <div className="no-print flex gap-3">

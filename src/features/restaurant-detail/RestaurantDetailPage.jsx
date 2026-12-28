@@ -5,8 +5,8 @@ import {
   ArrowLeft, Star, Clock, Bike, Heart, MapPin, Plus,
   Send, Trash2,
 } from 'lucide-react';
-import { fetchRestaurantById } from '../restaurants/restaurantService';
-import { fetchMenuItems, fetchReviews, addReview, deleteReview } from './menuService';
+import { fetchRestaurantDetail } from '../restaurants/restaurantService';
+import { addReview, deleteReview } from './menuService';
 import { useCartStore } from '../cart/store/useCartStore';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
@@ -37,22 +37,16 @@ export function RestaurantDetailPage() {
   const [vegOnly, setVegOnly] = useState(false);
   const categoryRefs = useRef({});
 
-  const { data: restaurant, isLoading: loadingRestaurant } = useQuery({
-    queryKey: ['restaurant', id],
-    queryFn: () => fetchRestaurantById(id),
+  const { data, isLoading: loadingRestaurant, error } = useQuery({
+    queryKey: ['restaurant', id, user?.id ?? null],
+    queryFn: () => fetchRestaurantDetail(id),
+    retry: false,
   });
-
-  const { data: menuItems = [], isLoading: loadingMenu } = useQuery({
-    queryKey: ['menu', id],
-    queryFn: () => fetchMenuItems(id),
-    enabled: !!id,
-  });
-
-  const { data: reviews = [] } = useQuery({
-    queryKey: ['reviews', id],
-    queryFn: () => fetchReviews(id),
-    enabled: !!id,
-  });
+  const restaurant = data?.restaurant;
+  const menuItems = data?.items ?? [];
+  const reviews = data?.reviews ?? [];
+  const loadingMenu = loadingRestaurant;
+  const canReview = !!data?.canReview;
 
   const term = dishQuery.trim().toLowerCase();
   const shownItems = menuItems.filter(i => (!vegOnly || i.isVeg) && (!term || `${i.name} ${i.description}`.toLowerCase().includes(term)));
@@ -61,27 +55,20 @@ export function RestaurantDetailPage() {
 
   // Review mutation
   const { mutate: submitReview, isPending: submittingReview } = useMutation({
-    mutationFn: () => addReview({
-      restaurantId: Number(id),
-      userId: user.id,
-      userName: user.name,
-      rating: reviewRating,
-      comment: reviewText.trim(),
-    }),
+    mutationFn: () => addReview(id, { rating: reviewRating, comment: reviewText.trim() }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reviews', id] });
       queryClient.invalidateQueries({ queryKey: ['restaurant', id] });
+      queryClient.invalidateQueries({ queryKey: ['restaurants'] });
       setReviewText('');
       setReviewRating(5);
       toast.success('Review submitted!');
     },
-    onError: () => toast.error('Failed to submit review.'),
+    onError: (e) => toast.error(e.message),
   });
 
   const { mutate: removeReview } = useMutation({
     mutationFn: deleteReview,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reviews', id] });
       queryClient.invalidateQueries({ queryKey: ['restaurant', id] });
       toast.success('Review deleted');
     },
@@ -142,15 +129,14 @@ export function RestaurantDetailPage() {
   }
 
   if (!restaurant) {
+    const missing = !error || error.status === 404;
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <p className="text-xl font-bold" style={{ color: 'var(--color-text-primary)' }}>Restaurant not found</p>
-        <Link to="/" className="text-sm font-medium" style={{ color: 'var(--color-brand)' }}>← Back to listing</Link>
+        <p className="text-xl font-bold" style={{ color: 'var(--color-text-primary)' }}>{missing ? 'Restaurant not found' : error.message}</p>
+        <Link to="/restaurants" className="text-sm font-medium" style={{ color: 'var(--color-brand)' }}>← Back to listing</Link>
       </div>
     );
   }
-
-  const avgRating = restaurant.rating.toFixed(1);
 
   return (
     <div style={{ backgroundColor: 'var(--color-bg-primary)' }}>
@@ -212,7 +198,7 @@ export function RestaurantDetailPage() {
 
               {/* Stats grid */}
               <div className="flex flex-wrap gap-x-5 gap-y-2">
-                <Stat icon={Star} iconColor="var(--color-rating)" label={`${avgRating} (${restaurant.reviewCount} reviews)`} />
+                <Stat icon={Star} iconColor="var(--color-rating)" label={restaurant.reviewCount ? `${restaurant.rating.toFixed(1)} (${restaurant.reviewCount} ${restaurant.reviewCount === 1 ? 'review' : 'reviews'})` : 'No reviews yet'} />
                 <Stat icon={Clock} label={formatDeliveryTime(restaurant.deliveryTimeMins)} />
                 <Stat icon={Bike} label={restaurant.deliveryFee === 0 ? 'Free delivery' : `${formatCurrency(restaurant.deliveryFee)} delivery`} />
                 <Stat icon={MapPin} label={restaurant.address} />
@@ -354,70 +340,30 @@ export function RestaurantDetailPage() {
         ) : (
           /* ── Reviews tab ─────────────────────────────────────────────── */
           <div className="max-w-2xl pb-16 space-y-6">
-            <div
-              className={`p-5 rounded-2xl ${!user ? 'cursor-pointer hover:shadow-sm transition-all' : ''}`}
-              onClick={!user ? () => navigate(`/login?next=/restaurant/${id}`) : undefined}
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-              }}
-            >
-              <h3 className="text-base font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>
-                Write a review
-              </h3>
-              {/* Star picker */}
-              <div className="flex gap-1 mb-3">
-                {[1, 2, 3, 4, 5].map(s => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-label={`${s} of 5 stars`}
-                    onClick={user ? (e) => { e.stopPropagation(); setReviewRating(s); } : undefined}
-                    style={{ cursor: !user ? 'pointer' : 'default' }}
-                  >
-                    <Star
-                      className="w-6 h-6 transition-colors"
-                      style={{
-                        color: s <= (user ? reviewRating : 5) ? 'var(--color-rating)' : 'var(--color-border)',
-                        fill: s <= (user ? reviewRating : 5) ? 'var(--color-rating)' : 'none',
-                      }}
-                    />
-                  </button>
-                ))}
-              </div>
-              <textarea
-                value={user ? reviewText : ''}
-                onChange={user ? e => setReviewText(e.target.value) : undefined}
-                readOnly={!user}
-                rows={3}
-                placeholder="Share your experience..."
-                className={`w-full px-4 py-3 rounded-xl text-sm focus:outline-none resize-none ${!user ? 'cursor-pointer pointer-events-none' : ''}`}
-                style={{
-                  backgroundColor: 'var(--color-bg-secondary)',
-                  border: '1.5px solid var(--color-border)',
-                  color: 'var(--color-text-primary)',
-                }}
-              />
-              <Button
-                onClick={user ? (e) => {
-                  e.stopPropagation();
-                  if (!reviewText.trim()) { toast.error('Please write something'); return; }
-                  submitReview();
-                } : undefined}
-                loading={user ? submittingReview : false}
-                className="mt-2"
-                size="sm"
-                style={{ pointerEvents: !user ? 'none' : 'auto' }}
-              >
-                <Send className="w-3.5 h-3.5" />
-                Submit Review
-              </Button>
-            </div>
+            {canReview ? (
+              <form className="p-5 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                onSubmit={(e) => { e.preventDefault(); if (reviewText.trim().length < 3) toast.error('Please write a few words'); else submitReview(); }}>
+                <h3 className="text-base font-bold mb-3">Rate your experience</h3>
+                <div className="flex gap-1 mb-3">
+                  {[1, 2, 3, 4, 5].map(s => (
+                    <button key={s} type="button" aria-label={`${s} of 5 stars`} aria-pressed={reviewRating === s} onClick={() => setReviewRating(s)} className="cursor-pointer transition-transform hover:scale-110">
+                      <Star className="w-6 h-6" style={{ color: s <= reviewRating ? 'var(--color-rating)' : 'var(--color-border-strong)', fill: s <= reviewRating ? 'var(--color-rating)' : 'none' }} />
+                    </button>
+                  ))}
+                </div>
+                <textarea value={reviewText} onChange={e => setReviewText(e.target.value.slice(0, 500))} rows={3} aria-label="Your review" placeholder="Share your experience..." className="input-base w-full px-4 py-3 text-sm resize-none" />
+                <Button type="submit" loading={submittingReview} className="mt-2" size="sm"><Send className="w-3.5 h-3.5" />Submit review</Button>
+              </form>
+            ) : (
+              <p className="p-5 rounded-2xl border text-sm" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}>
+                {user ? 'You can review this kitchen after you order from it.' : <><Link to={`/login?next=/restaurant/${id}`} className="font-semibold underline" style={{ color: 'var(--color-brand)' }}>Log in</Link> to review kitchens you have ordered from.</>}
+              </p>
+            )}
 
             {/* Review list */}
             {reviews.length === 0 ? (
               <p className="text-sm py-6 text-center" style={{ color: 'var(--color-text-muted)' }}>
-                No reviews yet — be the first!
+                No reviews yet.
               </p>
             ) : (
               reviews.map(review => (
@@ -463,6 +409,11 @@ export function RestaurantDetailPage() {
                   <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
                     {review.comment}
                   </p>
+                  {review.reply && (
+                    <p className="mt-3 pl-3 border-l-2 text-sm" style={{ borderColor: 'var(--color-brand)', color: 'var(--color-text-secondary)' }}>
+                      <strong className="block" style={{ color: 'var(--color-text-primary)' }}>Reply from {restaurant.name}</strong>{review.reply}
+                    </p>
+                  )}
                 </div>
               ))
             )}

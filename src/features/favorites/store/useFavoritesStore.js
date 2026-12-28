@@ -1,76 +1,20 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import toast from 'react-hot-toast';
+import { api } from '../../../shared/services/api';
 
-export const useFavoritesStore = create(
-  persist(
-    (set, get) => ({
-      // Map of userId → Set of restaurantIds (stored as array for JSON compat)
-      // Shape: { [userId]: number[] }
-      favorites: {},
-
-      isFavorite(userId, targetId, type = 'restaurant') {
-        if (!userId) return false;
-        const list = get().favorites[userId] || [];
-        return list.some(item => {
-          if (typeof item === 'number') {
-            return type === 'restaurant' && item === targetId;
-          }
-          return item.id === targetId && item.type === type;
-        });
-      },
-
-      toggle(userId, targetId, type = 'restaurant') {
-        if (!userId) return;
-        const current = get().favorites[userId] || [];
-        const exists = current.some(item => {
-          if (typeof item === 'number') {
-            return type === 'restaurant' && item === targetId;
-          }
-          return item.id === targetId && item.type === type;
-        });
-
-        let updated;
-        if (exists) {
-          updated = current.filter(item => {
-            if (typeof item === 'number') {
-              return !(type === 'restaurant' && item === targetId);
-            }
-            return !(item.id === targetId && item.type === type);
-          });
-        } else {
-          updated = [...current, { id: targetId, type }];
-        }
-
-        set({
-          favorites: {
-            ...get().favorites,
-            [userId]: updated,
-          },
-        });
-        return !exists;
-      },
-
-      getFavoriteIds(userId, type = 'restaurant') {
-        if (!userId) return [];
-        const list = get().favorites[userId] || [];
-        return list
-          .filter(item => {
-            if (typeof item === 'number') {
-              return type === 'restaurant';
-            }
-            return item.type === type;
-          })
-          .map(item => (typeof item === 'number' ? item : item.id));
-      },
-
-      clearForUser(userId) {
-        const { [userId]: _, ...rest } = get().favorites;
-        set({ favorites: rest });
-      },
-    }),
-    {
-      name: 'zr-favorites',
-      storage: createJSONStorage(() => localStorage),
-    }
-  )
-);
+// Favourites of the signed-in account, as [{ type, id }].
+export const useFavoritesStore = create((setState, get) => ({
+  list: [],
+  set: (list) => setState({ list }),
+  isFavorite: (userId, id, type = 'restaurant') => !!userId && get().list.some((f) => f.id === id && f.type === type),
+  getFavoriteIds: (userId, type = 'restaurant') => (userId ? get().list.filter((f) => f.type === type).map((f) => f.id) : []),
+  // Updates the screen at once and puts it back if the server refuses.
+  toggle(userId, id, type = 'restaurant') {
+    if (!userId) return false;
+    const before = get().list;
+    const had = before.some((f) => f.id === id && f.type === type);
+    setState({ list: had ? before.filter((f) => !(f.id === id && f.type === type)) : [...before, { id, type }] });
+    api('/favorites', { method: 'POST', body: { id, type } }).catch((e) => { setState({ list: before }); toast.error(e.message); });
+    return !had;
+  },
+}));

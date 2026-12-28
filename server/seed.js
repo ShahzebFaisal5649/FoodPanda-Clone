@@ -1,6 +1,7 @@
-// All businesses, people and products below are fictional demo data.
-import { img } from '../utils/img';
-import { hashPassword } from '../utils/password';
+// The opening catalogue: the kitchens, menus, pantry and shops the app has always listed.
+// No accounts, reviews, ratings or orders are created here.
+const img = (name) => `/img/${name}.jpg`;
+export const CITIES = ["Islamabad", "Lahore", "Karachi", "Rawalpindi"];
 
 // name, cuisines, cover photo, price level, description, menu key
 const KITCHENS = [
@@ -52,64 +53,55 @@ const SHOPS = [
   ['Frost Pantry', 'Frozen Food', 'aisle'], ['Wellspring Studio', 'Health & Beauty', 'spa'],
 ];
 
-const daysAgo = (n) => new Date(Date.now() - n * 86400000);
+const PROMOS = [
+  ["ZEST20", "percent", 20, 0, "20% off your order"],
+  ["SAVE100", "flat", 100, 500, "Rs 100 off orders above Rs 500"],
+  ["BIGORDER", "percent", 15, 2000, "15% off orders above Rs 2000"],
+];
 
-export async function performSeed(db) {
-  const addUser = async (name, email, password, isAdmin) =>
-    db.users.add({ name, email, password: await hashPassword(password, email), isAdmin, createdAt: daysAgo(90) });
-  await addUser('Demo Admin', 'admin@zestrun.demo', 'admin123', true);
-  const dinerId = await addUser('Ayesha Demo', 'diner@zestrun.demo', 'demo123', false);
-  const guestId = await addUser('Bilal Sample', 'bilal@zestrun.demo', 'demo123', false);
+const insert = (q, table, columns, rows) => q(
+  `insert into zestrun.${table} (${columns.map((c) => c[0]).join(", ")})
+   select ${columns.map((c) => c[0]).join(", ")} from jsonb_to_recordset($1::jsonb) as t(${columns.map((c) => c.join(" ")).join(", ")})
+   returning id`, [JSON.stringify(rows)]);
 
-  const promo = (code, discountType, value, minOrderValue, description) =>
-    ({ code, discountType, value, minOrderValue, description, isActive: true, expiresAt: new Date('2099-12-31') });
-  await db.promoCodes.bulkAdd([
-    promo('ZEST20', 'percent', 20, 0, '20% off your order'),
-    promo('SAVE100', 'flat', 100, 500, 'Rs 100 off orders above Rs 500'),
-    promo('BIGORDER', 'percent', 15, 2000, '15% off orders above Rs 2000'),
-  ]);
+export async function seedCatalogue(q) {
+  if ((await q("select 1 from zestrun.restaurants limit 1")).length) return;
 
+  await insert(q, "promo_codes", [["code", "text"], ["discount_type", "text"], ["value", "int"], ["min_order_value", "int"], ["description", "text"], ["expires_at", "date"]],
+    PROMOS.map(([code, discount_type, value, min_order_value, description]) => ({ code, discount_type, value, min_order_value, description, expires_at: "2099-12-31" })));
+
+  const listings = [];
   let n = 0;
   for (const [city, area] of Object.entries(AREAS)) {
-    for (const [index, [name, cuisines, cover, priceRange, description, menu]] of KITCHENS.entries()) {
+    for (const [index, [name, cuisines, cover, price_range, description, menu]] of KITCHENS.entries()) {
       n += 1;
-      const restaurantId = await db.restaurants.add({
-        name, cuisines, city, priceRange, description,
-        image: img(cover),
-        rating: 3.9 + (n % 10) / 10,
-        reviewCount: 40 + ((n * 37) % 400),
-        deliveryTimeMins: 20 + ((n * 7) % 30),
-        deliveryFee: [29, 49, 59, 99][n % 4],
-        isOpen: n % 14 !== 0,
-        distanceMocked: 0.6 + ((n * 3) % 40) / 10,
-        hasOffers: n % 3 === 0 || index === 2,
-        address: `${area}, ${city}`,
-        minOrder: [200, 300, 500][priceRange - 1],
-      });
-      await db.menuItems.bulkAdd(MENUS[menu].map((row) => {
-        const [category, title, price, photo, about] = row.split('|');
-        const sized = SIZED.includes(category);
-        return {
-          restaurantId, category, name: title.replace('*', ''), price: Number(price), isPopular: title.endsWith('*'),
-          description: about, image: img(photo), isVeg: VEGETARIAN.has(title.replace('*', '')), variants: sized ? [SIZE] : [], addons: sized ? EXTRAS : [],
-        };
-      }));
-      await db.reviews.bulkAdd([
-        { restaurantId, userId: dinerId, userName: 'Ayesha Demo', rating: 5, comment: 'Arrived hot, well packed and full of flavour.', createdAt: daysAgo(3) },
-        { restaurantId, userId: guestId, userName: 'Bilal Sample', rating: 4, comment: 'Good portions, would order again.', createdAt: daysAgo(11) },
-      ]);
+      listings.push({ menu, row: { name, cuisines, city, price_range, description, image: img(cover), delivery_time_mins: 20 + ((n * 7) % 30),
+        delivery_fee: [29, 49, 59, 99][n % 4], min_order: [200, 300, 500][price_range - 1], address: `${area}, ${city}`,
+        has_offers: n % 3 === 0 || index === 2, status: "live" } });
     }
   }
+  const ids = await insert(q, "restaurants", [["name", "text"], ["cuisines", "jsonb"], ["city", "text"], ["price_range", "int"], ["description", "text"], ["image", "text"],
+    ["delivery_time_mins", "int"], ["delivery_fee", "int"], ["min_order", "int"], ["address", "text"], ["has_offers", "boolean"], ["status", "text"]], listings.map((l) => l.row));
 
-  await db.products.bulkAdd(PRODUCTS.map((row, i) => {
-    const [category, name, price, photo] = row.split('|');
-    const section = SECTIONS[i % SECTIONS.length];
-    const isOnSale = section === 'sale';
-    return { name, category, section, isOnSale, price: Number(price), originalPrice: isOnSale ? Math.round(Number(price) * 1.2) : Number(price), image: img(photo) };
+  const dishes = listings.flatMap(({ menu }, i) => MENUS[menu].map((line) => {
+    const [category, title, price, photo, about] = line.split("|");
+    const name = title.replace("*", "");
+    const sized = SIZED.includes(category);
+    return { restaurant_id: ids[i].id, category, name, price: Number(price), is_popular: title.endsWith("*"), description: about,
+      image: img(photo), is_veg: VEGETARIAN.has(name), variants: sized ? [SIZE] : [], addons: sized ? EXTRAS : [] };
   }));
+  await insert(q, "menu_items", [["restaurant_id", "int"], ["category", "text"], ["name", "text"], ["price", "int"], ["is_popular", "boolean"], ["description", "text"],
+    ["image", "text"], ["is_veg", "boolean"], ["variants", "jsonb"], ["addons", "jsonb"]], dishes);
 
-  await db.shops.bulkAdd(Object.keys(AREAS).flatMap((city, c) => SHOPS.map(([name, shopType, photo], i) => ({
-    name, shopType, city, image: img(photo), deliveryTimeMins: 15 + ((i * 5 + c * 3) % 25),
-    deliveryFee: [29, 39, 49, 59][(i + c) % 4], hasOffers: (i + c) % 3 === 0, isFavorite: false,
-  }))));
+  await insert(q, "products", [["name", "text"], ["category", "text"], ["section", "text"], ["is_on_sale", "boolean"], ["price", "int"], ["original_price", "int"], ["image", "text"]],
+    PRODUCTS.map((line, i) => {
+      const [category, name, price, photo] = line.split("|");
+      const section = SECTIONS[i % SECTIONS.length];
+      const is_on_sale = section === "sale";
+      return { name, category, section, is_on_sale, price: Number(price), original_price: is_on_sale ? Math.round(Number(price) * 1.2) : Number(price), image: img(photo) };
+    }));
+
+  await insert(q, "shops", [["name", "text"], ["shop_type", "text"], ["city", "text"], ["image", "text"], ["delivery_time_mins", "int"], ["delivery_fee", "int"], ["has_offers", "boolean"]],
+    Object.keys(AREAS).flatMap((city, c) => SHOPS.map(([name, shop_type, photo], i) => ({
+      name, shop_type, city, image: img(photo), delivery_time_mins: 15 + ((i * 5 + c * 3) % 25), delivery_fee: [29, 39, 49, 59][(i + c) % 4], has_offers: (i + c) % 3 === 0 }))));
 }

@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, ShoppingBag, Plus, Minus, Tag, ArrowRight, Apple, Croissant, CupSoda, LayoutGrid, Milk, Percent, ShoppingBasket, Sparkles } from 'lucide-react';
-import { db } from '../../shared/services/db';
+import { fetchProducts } from '../shops/catalogueService';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
 import { usePantryStore } from './usePantryStore';
-import { pantryTotals } from '../../shared/utils/pricing';
+import { pantryTotals } from '../../../shared/pricing';
 import { img } from '../../shared/utils/img';
-import { MART, PANTRY_ORDER_ID } from '../../shared/brand';
-import { createOrder } from '../order-tracking/orderService';
+import { MART } from '../../shared/brand';
+import { createOrder, newClientKey } from '../order-tracking/orderService';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { Modal } from '../../shared/components/Modal';
 import { Button } from '../../shared/components/Button';
@@ -37,7 +37,8 @@ export function PantryPage() {
 
   // Checkout Form state
   const [deliveryAddress, setDeliveryAddress] = useState(address || city || '');
-  const [paymentMethod, setPaymentMethod] = useState('cod'); // 'cod' | 'card'
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [clientKey, setClientKey] = useState(newClientKey);
 
   // Cart Store hooks
   const cartItems = usePantryStore(s => s.items);
@@ -49,7 +50,7 @@ export function PantryPage() {
   // Query grocery products
   const { data: products = [], isLoading } = useQuery({
     queryKey: ['pantry-products'],
-    queryFn: () => db.products.toArray(),
+    queryFn: fetchProducts,
   });
 
   // Filter products by category & search
@@ -69,49 +70,24 @@ export function PantryPage() {
   const featuredProducts = filteredProducts.filter(p => p.section === 'featured');
   const everydayEssentials = filteredProducts.filter(p => p.section === 'everyday');
 
-  // Dev-only debug logging for filters
-  useEffect(() => {
-    if (import.meta.env && import.meta.env.DEV) {
-      console.debug('[PantryPage] Filters:', { activeCategory, searchQuery, matched: filteredProducts.length });
-    }
-  }, [activeCategory, searchQuery, filteredProducts.length]);
-
   // Place order mutation
   const { mutate: placeGroceryOrder, isPending: placingOrder } = useMutation({
-    mutationFn: () => {
-      return createOrder({
-        userId: user.id,
-        restaurantId: PANTRY_ORDER_ID,
-        restaurantName: MART,
-        items: cartItems.map(i => ({
-          menuItemId: i.id,
-          name: i.name,
-          qty: i.qty,
-          priceAtOrder: i.price,
-          variantLabel: 'Grocery Item',
-        })),
-        subtotal,
-        deliveryFee,
-        tax,
-        paymentMethod,
-        discount: 0,
-        total,
-        status: 'placed',
-        deliveryType: 'delivery',
-        address: deliveryAddress.trim(),
-        promoCode: null,
-      });
-    },
-    onSuccess: (orderId) => {
+    mutationFn: () => createOrder({
+      kind: 'pantry',
+      items: cartItems.map(({ id, qty }) => ({ id, qty })),
+      phone: phone.trim(),
+      address: deliveryAddress.trim(),
+      clientKey,
+    }),
+    onSuccess: ({ id: orderId }) => {
+      setClientKey(newClientKey());
       clearCart();
       queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
       setCheckoutModalOpen(false);
       toast.success('Pantry order placed');
       navigate(`/order-confirmation/${orderId}`);
     },
-    onError: () => {
-      toast.error('Failed to place order. Please try again.');
-    }
+    onError: (e) => toast.error(e.message),
   });
 
   function handleCheckoutClick() {
@@ -156,7 +132,7 @@ export function PantryPage() {
       </aside>
 
       {/* ── Center Content ──────────────────────────────────────────────── */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-6 space-y-8 max-w-4xl">
+      <div className="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-6 space-y-8 max-w-4xl">
         <div className="relative overflow-hidden rounded-3xl text-white">
           <img src={img('supermarket')} alt="" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0" style={{ background: 'rgba(24,16,11,.64)' }} />
@@ -275,7 +251,7 @@ export function PantryPage() {
             )}
           </>
         )}
-      </main>
+      </div>
 
       {/* ── Right Persistent Cart ───────────────────────────────────────── */}
       <aside
@@ -404,49 +380,8 @@ export function PantryPage() {
               />
             </div>
 
-            <div>
-              <p className="text-sm font-semibold mb-2" style={{ color: 'var(--color-text-primary)' }}>
-                Payment Method
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <label
-                  className="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: paymentMethod === 'cod' ? 'var(--color-brand-light)' : 'var(--color-bg-secondary)',
-                    borderColor: paymentMethod === 'cod' ? 'var(--color-brand)' : 'var(--color-border)',
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'cod'}
-                    onChange={() => setPaymentMethod('cod')}
-                    style={{ accentColor: 'var(--color-brand)' }}
-                  />
-                  <span className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                    Cash on Delivery
-                  </span>
-                </label>
-                <label
-                  className="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: paymentMethod === 'card' ? 'var(--color-brand-light)' : 'var(--color-bg-secondary)',
-                    borderColor: paymentMethod === 'card' ? 'var(--color-brand)' : 'var(--color-border)',
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'card'}
-                    onChange={() => setPaymentMethod('card')}
-                    style={{ accentColor: 'var(--color-brand)' }}
-                  />
-                  <span className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                    Card on delivery
-                  </span>
-                </label>
-              </div>
-            </div>
+            <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Phone number" autoComplete="tel" placeholder="Phone number for the rider" className="input-base w-full px-4 py-2.5 text-sm" />
+            <p className="p-3 rounded-xl text-sm font-semibold" style={{ backgroundColor: 'var(--color-warning-bg)' }}>Cash on delivery. Zest Pantry is illustrative, so no goods are dispatched.</p>
 
             <div className="border-t pt-4 space-y-1.5" style={{ borderColor: 'var(--color-border)' }}>
               <div className="flex justify-between text-xs" style={{ color: 'var(--color-text-secondary)' }}>
@@ -454,7 +389,7 @@ export function PantryPage() {
                 <span>{formatCurrency(subtotal)}</span>
               </div>
               <div className="flex justify-between text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-                <span>Delivery & Platform Fee</span>
+                <span>Delivery fee</span>
                 <span>{formatCurrency(deliveryFee)}</span>
               </div>
               <div className="flex justify-between text-xs" style={{ color: 'var(--color-text-secondary)' }}>
@@ -469,7 +404,7 @@ export function PantryPage() {
 
             <div className="flex justify-end gap-3 pt-3">
               <Button variant="ghost" onClick={() => setCheckoutModalOpen(false)}>Cancel</Button>
-              <Button loading={placingOrder} onClick={() => (deliveryAddress.trim() ? placeGroceryOrder() : toast.error('Please enter a delivery address'))}>Place order</Button>
+              <Button loading={placingOrder} onClick={() => (deliveryAddress.trim().length < 5 ? toast.error('Please enter a delivery address') : phone.trim().length < 7 ? toast.error('Enter a phone number') : placeGroceryOrder())}>Place order</Button>
             </div>
           </div>
         </Modal>

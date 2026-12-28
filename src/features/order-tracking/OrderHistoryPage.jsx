@@ -1,9 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Clock } from 'lucide-react';
-import { fetchOrdersByUser, stepsFor, getStatusIndex } from './orderService';
+import { fetchMyOrders, stepsFor, getStatusIndex } from './orderService';
 import { useAuthStore } from '../auth/store/useAuthStore';
-import { liveState } from './tracking';
+import { liveState } from '../../../shared/tracking';
 import { useNow } from './useLiveOrders';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
@@ -28,7 +28,8 @@ export function OrderHistoryPage() {
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['orders', user?.id],
-    queryFn: () => fetchOrdersByUser(user.id),
+    queryFn: fetchMyOrders,
+    refetchInterval: 15000,
     enabled: !!user?.id,
   });
 
@@ -51,7 +52,7 @@ export function OrderHistoryPage() {
         </h1>
 
         {orders.length === 0 ? (
-          <EmptyState title="No orders yet" text="Your orders and live tracking will show up here." action="Order something" onAction={() => navigate('/')} />
+          <EmptyState title="No orders yet" text="Your orders and live tracking will show up here." action="Order something" onAction={() => navigate('/restaurants')} />
         ) : (
           <div className="space-y-4">
             {orders.map(order => {
@@ -61,7 +62,7 @@ export function OrderHistoryPage() {
               const currentStep = stepsFor(order)[stepIdx];
 
               return (
-                <div key={order.id}>
+                <div key={order.id} data-reveal="">
                 <Link
                   to={`/order-tracking/${order.id}`}
                   className="block rounded-2xl p-5 transition-all hover:-translate-y-0.5"

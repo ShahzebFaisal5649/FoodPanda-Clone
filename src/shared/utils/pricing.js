@@ -8,11 +8,13 @@ export function discountFor(promo, subtotal) {
   return Math.max(0, Math.min(raw, subtotal));
 }
 
-export function cartTotals(items, promo, deliveryFee = 0, pickup = false) {
+export function cartTotals(items, promo, deliveryFee = 0, pickup = false, tip = 0) {
   const subtotal = subtotalOf(items);
   const discount = discountFor(promo, subtotal);
   const fee = pickup || items.length === 0 ? 0 : deliveryFee;
-  return { subtotal, discount, deliveryFee: fee, total: subtotal - discount + fee };
+  // A tip goes to the rider, so it never applies to pickup or an empty cart.
+  const extra = pickup || items.length === 0 ? 0 : Math.max(0, tip);
+  return { subtotal, discount, deliveryFee: fee, total: subtotal - discount + fee + extra, ...(extra && { tip: extra }) };
 }
 
 export function pantryTotals(items) {

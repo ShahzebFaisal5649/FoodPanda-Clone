@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Clock } from 'lucide-react';
-import { fetchOrdersByUser, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
+import { fetchOrdersByUser, stepsFor, getStatusIndex } from './orderService';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { liveState } from './tracking';
 import { useNow } from './useLiveOrders';
@@ -9,11 +9,12 @@ import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { EmptyState } from '../../shared/components/EmptyState';
+import { useReorder } from './useReorder';
 
 const STATUS_COLORS = {
   placed: { bg: 'var(--color-info-bg)', text: 'var(--color-info)' },
-  preparing: { bg: '#FFF8E1', text: '#F57F17' },
-  picked_up: { bg: '#E8F5E9', text: '#2E7D32' },
+  preparing: { bg: 'var(--color-warning-bg)', text: 'var(--color-text-primary)' },
+  picked_up: { bg: 'var(--color-success-bg)', text: 'var(--color-success)' },
   on_the_way: { bg: 'var(--color-brand-light)', text: 'var(--color-brand)' },
   delivered: { bg: 'var(--color-success-bg)', text: 'var(--color-success)' },
   cancelled: { bg: 'var(--color-error-bg)', text: 'var(--color-error)' },
@@ -23,6 +24,7 @@ export function OrderHistoryPage() {
   const { user } = useAuthStore();
   const now = useNow();
   const navigate = useNavigate();
+  const reorder = useReorder();
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['orders', user?.id],
@@ -56,11 +58,11 @@ export function OrderHistoryPage() {
               const { status } = liveState(order, now);
               const statusStyle = STATUS_COLORS[status] || STATUS_COLORS.placed;
               const stepIdx = getStatusIndex(status);
-              const currentStep = ORDER_STATUS_STEPS[stepIdx];
+              const currentStep = stepsFor(order)[stepIdx];
 
               return (
+                <div key={order.id}>
                 <Link
-                  key={order.id}
                   to={`/order-tracking/${order.id}`}
                   className="block rounded-2xl p-5 transition-all hover:-translate-y-0.5"
                   style={{
@@ -83,7 +85,7 @@ export function OrderHistoryPage() {
                         className="px-2.5 py-1 rounded-full text-xs font-semibold"
                         style={{ backgroundColor: statusStyle.bg, color: statusStyle.text }}
                       >
-                        {currentStep?.icon} {currentStep?.label || status}
+                        {currentStep?.label || 'Cancelled'}
                       </span>
                       <ChevronRight className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
                     </div>
@@ -103,6 +105,10 @@ export function OrderHistoryPage() {
                     </span>
                   </div>
                 </Link>
+                <button onClick={() => reorder(order)} className="mt-1.5 text-sm font-semibold underline underline-offset-4 cursor-pointer" style={{ color: 'var(--color-brand)' }}>
+                  Reorder these items
+                </button>
+                </div>
               );
             })}
           </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { SlidersHorizontal, ChevronDown, Store, X, Heart } from 'lucide-react';
+import { SlidersHorizontal, X, Heart } from 'lucide-react';
 import { db } from '../../shared/services/db';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
@@ -224,8 +224,7 @@ export function ShopsPage() {
           </div>
         ) : allShops.length === 0 ? (
           <div className="py-20 text-center">
-            <p className="text-5xl mb-4">🏪</p>
-            <p className="text-lg font-bold" style={{ color: 'var(--color-text-primary)' }}>No shops found</p>
+                        <p className="text-lg font-bold" style={{ color: 'var(--color-text-primary)' }}>No shops found</p>
             <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>Try selecting another city.</p>
           </div>
         ) : (

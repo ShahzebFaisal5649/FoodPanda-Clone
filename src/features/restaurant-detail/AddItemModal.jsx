@@ -77,7 +77,7 @@ export function AddItemModal({ item, restaurant, onClose }) {
     }
 
     if (result === 'switched') {
-      toast('🔄 Cart cleared — new restaurant added', { duration: 3000 });
+      toast('Cart cleared for the new restaurant', { duration: 3000 });
     } else {
       toast.success(`${item.name} added to cart!`, { duration: 2000 });
     }

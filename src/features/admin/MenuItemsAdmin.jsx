@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Edit, Trash2, X, Check, ChevronDown } from 'lucide-react';
-import { db } from '../../shared/services/db';
-import { delay } from '../../shared/utils/delay';
 import { fetchRestaurants } from '../restaurants/restaurantService';
 import { fetchMenuItems, addMenuItem, updateMenuItem, deleteMenuItem } from '../restaurant-detail/menuService';
 import { Button } from '../../shared/components/Button';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import toast from 'react-hot-toast';
+import { menuItemError } from '../../shared/utils/adminChecks';
+import { img } from '../../shared/utils/img';
 
 const EMPTY = {
   restaurantId: '', category: '', name: '',
@@ -39,6 +39,7 @@ export function MenuItemsAdmin() {
         ...form,
         restaurantId: Number(form.restaurantId || selectedRestaurantId),
         price: parseFloat(form.price),
+        image: form.image?.trim() || img('skillet'),
         variants: form.variants || [],
         addons: form.addons || [],
       };
@@ -142,15 +143,15 @@ export function MenuItemsAdmin() {
                   <td className="px-4 py-3 font-semibold" style={{ color: 'var(--color-brand)' }}>{formatCurrency(item.price)}</td>
                   <td className="px-4 py-3">
                     {item.isPopular ? (
-                      <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ backgroundColor: 'var(--color-brand-light)', color: 'var(--color-brand)' }}>🔥 Yes</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ backgroundColor: 'var(--color-brand-light)', color: 'var(--color-brand)' }}>Yes</span>
                     ) : (
                       <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>—</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <button onClick={() => openEdit(item)} style={{ color: 'var(--color-brand)' }} className="hover:opacity-70"><Edit className="w-4 h-4" /></button>
-                      <button onClick={() => window.confirm('Delete this item?') && remove(item.id)} style={{ color: 'var(--color-error)' }} className="hover:opacity-70"><Trash2 className="w-4 h-4" /></button>
+                      <button aria-label={`Edit ${item.name}`} onClick={() => openEdit(item)} style={{ color: 'var(--color-brand)' }} className="hover:opacity-70"><Edit className="w-4 h-4" /></button>
+                      <button aria-label={`Delete ${item.name}`} onClick={() => window.confirm('Delete this item?') && remove(item.id)} style={{ color: 'var(--color-error)' }} className="hover:opacity-70"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -176,12 +177,12 @@ export function MenuItemsAdmin() {
               <FormRow label="Description"><textarea rows={3} className="admin-input w-full resize-none" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></FormRow>
               <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--color-text-secondary)' }}>
                 <input type="checkbox" checked={form.isPopular} onChange={e => setForm(p => ({ ...p, isPopular: e.target.checked }))} style={{ accentColor: 'var(--color-brand)' }} />
-                Mark as Popular 🔥
+                Mark as popular
               </label>
             </div>
             <div className="flex gap-3 px-6 pb-6">
               <Button variant="ghost" onClick={closeModal} className="flex-1">Cancel</Button>
-              <Button onClick={() => save()} loading={saving} className="flex-1"><Check className="w-4 h-4" />{editTarget ? 'Save' : 'Create'}</Button>
+              <Button onClick={() => { const error = menuItemError(form); if (error) toast.error(error); else save(); }} loading={saving} className="flex-1"><Check className="w-4 h-4" />{editTarget ? 'Save' : 'Create'}</Button>
             </div>
           </div>
         </div>

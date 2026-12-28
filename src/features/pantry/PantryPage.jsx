@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, ShoppingBag, Plus, Minus, Tag, ArrowRight } from 'lucide-react';
+import { Search, ShoppingBag, Plus, Minus, Tag, ArrowRight, Apple, Croissant, CupSoda, LayoutGrid, Milk, Percent, ShoppingBasket, Sparkles } from 'lucide-react';
 import { db } from '../../shared/services/db';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
@@ -16,13 +16,13 @@ import { Button } from '../../shared/components/Button';
 import toast from 'react-hot-toast';
 
 const SIDEBAR_CATEGORIES = [
-  { id: 'all', name: 'All Products', emoji: '🛒' },
-  { id: 'sale', name: 'Offers & Discounts', emoji: '🏷️' },
-  { id: 'Beverages', name: 'Beverages', emoji: '🥤' },
-  { id: 'Dairy Products', name: 'Dairy', emoji: '🥛' },
-  { id: 'Bakery & Sweets', name: 'Bakery & Sweets', emoji: '🥐' },
-  { id: 'Fresh Produce', name: 'Fresh Produce', emoji: '🥬' },
-  { id: 'Health & Beauty', name: 'Health & Beauty', emoji: '🧴' },
+  { id: 'all', name: 'All Products', icon: LayoutGrid },
+  { id: 'sale', name: 'Offers & Discounts', icon: Percent },
+  { id: 'Beverages', name: 'Beverages', icon: CupSoda },
+  { id: 'Dairy Products', name: 'Dairy', icon: Milk },
+  { id: 'Bakery & Sweets', name: 'Bakery & Sweets', icon: Croissant },
+  { id: 'Fresh Produce', name: 'Fresh Produce', icon: Apple },
+  { id: 'Health & Beauty', name: 'Health & Beauty', icon: Sparkles },
 ];
 
 export function PantryPage() {
@@ -92,11 +92,13 @@ export function PantryPage() {
         })),
         subtotal,
         deliveryFee,
+        tax,
+        paymentMethod,
         discount: 0,
         total,
         status: 'placed',
         deliveryType: 'delivery',
-        address: deliveryAddress,
+        address: deliveryAddress.trim(),
         promoCode: null,
       });
     },
@@ -146,7 +148,7 @@ export function PantryPage() {
                 color: isSel ? 'var(--color-brand)' : 'var(--color-text-secondary)',
               }}
             >
-              <span className="text-lg">{c.emoji}</span>
+              <c.icon className="w-4 h-4" aria-hidden="true" />
               <span>{c.name}</span>
             </button>
           );
@@ -157,7 +159,7 @@ export function PantryPage() {
       <main className="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-6 space-y-8 max-w-4xl">
         <div className="relative overflow-hidden rounded-3xl text-white">
           <img src={img('supermarket')} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg,rgba(6,30,28,.94),rgba(6,30,28,.4))' }} />
+          <div className="absolute inset-0" style={{ background: 'rgba(24,16,11,.64)' }} />
           <div className="relative p-6 sm:p-9">
             <h1 className="text-2xl sm:text-3xl font-extrabold">{MART}</h1>
             <p className="text-white/80 text-sm mt-1">Fresh basics at your door in about half an hour.</p>
@@ -196,7 +198,7 @@ export function PantryPage() {
                   borderColor: isSel ? 'var(--color-brand)' : 'var(--color-border)',
                 }}
               >
-                <span>{c.emoji}</span>
+                <c.icon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{c.name}</span>
               </button>
             );
@@ -215,7 +217,7 @@ export function PantryPage() {
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="py-20 text-center">
-            <p className="text-5xl mb-4">🛒</p>
+            <ShoppingBasket className="w-10 h-10 mx-auto mb-4" aria-hidden="true" />
             <p className="text-lg font-bold" style={{ color: 'var(--color-text-primary)' }}>No products found</p>
             <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>Try another search query.</p>
           </div>
@@ -225,8 +227,8 @@ export function PantryPage() {
             {saleProducts.length > 0 && (
               <section className="space-y-4">
                 <div className="flex items-center gap-2 text-brand">
-                  <Tag className="w-5 h-5 text-red-500 fill-red-500" />
-                  <h3 className="text-lg font-black text-red-500">Deals & Offers</h3>
+                  <Tag className="w-5 h-5 text-brand" />
+                  <h3 className="text-lg font-black">Deals & Offers</h3>
                 </div>
                 <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide snap-x">
                   {saleProducts.map(p => (
@@ -295,7 +297,7 @@ export function PantryPage() {
 
           {cartItems.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-3">
-              <span className="text-4xl">🧺</span>
+              <ShoppingBasket className="w-9 h-9" aria-hidden="true" />
               <p className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>Your cart is empty</p>
               <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>Add items from the store to checkout</p>
             </div>
@@ -311,6 +313,7 @@ export function PantryPage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => removeItem(item.id)}
+                      aria-label={`Remove one ${item.name}`}
                       className="w-5 h-5 rounded-full flex items-center justify-center bg-neutral-100 dark:bg-neutral-800 hover:opacity-80"
                     >
                       <Minus className="w-3 h-3 text-neutral-600 dark:text-neutral-300" />
@@ -318,6 +321,7 @@ export function PantryPage() {
                     <span className="text-xs font-bold w-4 text-center">{item.qty}</span>
                     <button
                       onClick={() => addItem(item)}
+                      aria-label={`Add one ${item.name}`}
                       className="w-5 h-5 rounded-full flex items-center justify-center bg-brand text-white hover:opacity-80"
                       style={{ backgroundColor: 'var(--color-brand)' }}
                     >
@@ -438,7 +442,7 @@ export function PantryPage() {
                     style={{ accentColor: 'var(--color-brand)' }}
                   />
                   <span className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                    Credit/Debit Card
+                    Card on delivery
                   </span>
                 </label>
               </div>
@@ -465,7 +469,7 @@ export function PantryPage() {
 
             <div className="flex justify-end gap-3 pt-3">
               <Button variant="ghost" onClick={() => setCheckoutModalOpen(false)}>Cancel</Button>
-              <Button loading={placingOrder} onClick={() => placeGroceryOrder()}>Confirm & Place Order</Button>
+              <Button loading={placingOrder} onClick={() => (deliveryAddress.trim() ? placeGroceryOrder() : toast.error('Please enter a delivery address'))}>Place order</Button>
             </div>
           </div>
         </Modal>
@@ -537,11 +541,11 @@ function ProductCard({ product }) {
               </button>
             ) : (
               <div className="w-full h-full rounded-xl border flex items-center justify-between px-2" style={{ borderColor: 'var(--color-brand)' }}>
-                <button onClick={() => removeItem(product.id)} className="p-1 cursor-pointer">
+                <button aria-label={`Remove one ${product.name}`} onClick={() => removeItem(product.id)} className="p-1 cursor-pointer">
                   <Minus className="w-3 h-3 text-brand" style={{ color: 'var(--color-brand)' }} />
                 </button>
                 <span className="text-xs font-black text-brand" style={{ color: 'var(--color-brand)' }}>{qty}</span>
-                <button onClick={() => addItem(product)} className="p-1 cursor-pointer">
+                <button aria-label={`Add one ${product.name}`} onClick={() => addItem(product)} className="p-1 cursor-pointer">
                   <Plus className="w-3 h-3 text-brand" style={{ color: 'var(--color-brand)' }} />
                 </button>
               </div>
@@ -587,11 +591,11 @@ function ProductCardGrid({ product }) {
             </button>
           ) : (
             <div className="w-full h-full rounded-xl border flex items-center justify-between px-2" style={{ borderColor: 'var(--color-brand)' }}>
-              <button onClick={() => removeItem(product.id)} className="p-1 cursor-pointer">
+              <button aria-label={`Remove one ${product.name}`} onClick={() => removeItem(product.id)} className="p-1 cursor-pointer">
                 <Minus className="w-3 h-3 text-brand" style={{ color: 'var(--color-brand)' }} />
               </button>
               <span className="text-xs font-black text-brand" style={{ color: 'var(--color-brand)' }}>{qty}</span>
-              <button onClick={() => addItem(product)} className="p-1 cursor-pointer">
+              <button aria-label={`Add one ${product.name}`} onClick={() => addItem(product)} className="p-1 cursor-pointer">
                 <Plus className="w-3 h-3 text-brand" style={{ color: 'var(--color-brand)' }} />
               </button>
             </div>

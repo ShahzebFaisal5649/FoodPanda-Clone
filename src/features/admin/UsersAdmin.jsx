@@ -3,7 +3,7 @@ import { db } from '../../shared/services/db';
 import { delay } from '../../shared/utils/delay';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { formatDateTime } from '../../shared/utils/formatTime';
-import { Shield, User } from 'lucide-react';
+import { Shield, } from 'lucide-react';
 
 async function fetchAllUsers() {
   await delay();
@@ -67,7 +67,7 @@ export function UsersAdmin() {
                       color: user.isAdmin ? 'var(--color-brand)' : 'var(--color-text-secondary)',
                     }}
                   >
-                    {user.isAdmin ? '🛡️ Admin' : '👤 Customer'}
+                    {user.isAdmin ? 'Admin' : 'Customer'}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-xs" style={{ color: 'var(--color-text-muted)' }}>

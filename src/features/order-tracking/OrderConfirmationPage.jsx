@@ -4,11 +4,14 @@ import { useNow } from './useLiveOrders';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, ClipboardList, Bike } from 'lucide-react';
-import { fetchOrderById, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
+import { fetchOrderById, stepsFor, getStatusIndex } from './orderService';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { Button } from '../../shared/components/Button';
+import { useReorder } from './useReorder';
+import { STEP_ICONS } from './stepIcons';
+import { Printer, RotateCcw } from 'lucide-react';
 
 export function OrderConfirmationPage() {
   const { id } = useParams();
@@ -16,6 +19,7 @@ export function OrderConfirmationPage() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const now = useNow();
+  const reorder = useReorder();
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', id],
     queryFn: () => fetchOrderById(id).then((o) => o ?? null),
@@ -38,7 +42,9 @@ export function OrderConfirmationPage() {
     );
   }
 
-  const statusIdx = getStatusIndex(liveState(order, now).status);
+  const status = liveState(order, now).status;
+  const statusIdx = getStatusIndex(status);
+  const steps = stepsFor(order);
 
   return (
     <div
@@ -62,7 +68,7 @@ export function OrderConfirmationPage() {
             <CheckCircle className="w-10 h-10" style={{ color: 'var(--color-success)' }} />
           </div>
           <h1 className="text-2xl font-black mb-1" style={{ color: 'var(--color-text-primary)' }}>
-            Order Confirmed! 🎉
+            {status === 'cancelled' ? 'Order cancelled' : 'Order confirmed'}
           </h1>
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
             Order #{order.id} · {formatDateTime(order.placedAt)}
@@ -84,7 +90,7 @@ export function OrderConfirmationPage() {
             Order Status
           </h2>
           <div className="space-y-4">
-            {ORDER_STATUS_STEPS.map((step, idx) => {
+            {steps.map((step, idx) => {
               const done = idx <= statusIdx;
               const active = idx === statusIdx;
               return (
@@ -97,9 +103,9 @@ export function OrderConfirmationPage() {
                         color: done ? '#fff' : 'var(--color-text-muted)',
                       }}
                     >
-                      {done ? step.icon : idx + 1}
+                      {done ? <StepIcon step={step.key} /> : idx + 1}
                     </div>
-                    {idx < ORDER_STATUS_STEPS.length - 1 && (
+                    {idx < steps.length - 1 && (
                       <div
                         className="w-0.5 h-6 mt-1"
                         style={{ backgroundColor: done ? 'var(--color-brand)' : 'var(--color-border)' }}
@@ -163,14 +169,26 @@ export function OrderConfirmationPage() {
               <SummaryRow label="Discount" value={`-${formatCurrency(order.discount)}`} valueColor="var(--color-success)" />
             )}
             <SummaryRow label="Delivery fee" value={order.deliveryFee === 0 ? 'Free' : formatCurrency(order.deliveryFee)} />
+            {order.tax > 0 && <SummaryRow label="Tax" value={formatCurrency(order.tax)} />}
+            {order.tip > 0 && <SummaryRow label="Rider tip" value={formatCurrency(order.tip)} />}
             <div className="pt-1.5 border-t" style={{ borderColor: 'var(--color-border)' }}>
-              <SummaryRow label="Total paid" value={formatCurrency(order.total)} bold />
+              <SummaryRow label="Total" value={formatCurrency(order.total)} bold />
             </div>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3">
+        <div className="no-print flex gap-3">
+          <Button variant="secondary" className="flex-1" onClick={() => window.print()}>
+            <Printer className="w-4 h-4" />
+            Receipt
+          </Button>
+          <Button variant="secondary" className="flex-1" onClick={() => reorder(order)}>
+            <RotateCcw className="w-4 h-4" />
+            Reorder
+          </Button>
+        </div>
+        <div className="no-print flex gap-3">
           <Button
             variant="secondary"
             className="flex-1"
@@ -200,4 +218,9 @@ function SummaryRow({ label, value, bold, valueColor }) {
       <span style={{ color: valueColor || (bold ? 'var(--color-text-primary)' : 'var(--color-text-secondary)'), fontWeight: bold ? 700 : 500 }}>{value}</span>
     </div>
   );
+}
+
+function StepIcon({ step }) {
+  const Icon = STEP_ICONS[step];
+  return <Icon className="w-4 h-4" aria-hidden="true" />;
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  MapPin, CreditCard, Bike, Store, Tag, X, CheckCircle, ChevronRight,
+  MapPin, Banknote, CreditCard, Bike, Store, Tag, X, CheckCircle, ChevronRight,
 } from 'lucide-react';
 import { useCartStore } from '../cart/store/useCartStore';
 import { useAuthStore } from '../auth/store/useAuthStore';
@@ -31,6 +31,8 @@ export function CheckoutPage() {
   const [deliveryAddress, setDeliveryAddress] = useState(address || '');
   const [promoInput, setPromoInput] = useState('');
   const [promoError, setPromoError] = useState('');
+  const [tip, setTip] = useState(0);
+  const [note, setNote] = useState('');
 
   // Payment form
   const [cardNumber, setCardNumber] = useState('');
@@ -41,7 +43,8 @@ export function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'cod'
 
   const restaurant = useRestaurant(restaurantId);
-  const { subtotal, discount, deliveryFee, total } = cartTotals(items, promoCode, restaurant?.deliveryFee ?? 0, deliveryType === 'pickup');
+  const { subtotal, discount, deliveryFee, total } = cartTotals(items, promoCode, restaurant?.deliveryFee ?? 0, deliveryType === 'pickup', tip);
+  const tipPaid = deliveryType === 'pickup' ? 0 : tip;
   const blocker = !restaurant ? 'Loading restaurant'
     : !restaurant.isOpen ? `${restaurant.name} is closed right now`
     : subtotal < restaurant.minOrder ? `Minimum order is ${formatCurrency(restaurant.minOrder)}`
@@ -53,7 +56,7 @@ export function CheckoutPage() {
       setPromoCode(promo);
       setPromoError('');
       setPromoInput('');
-      toast.success(`🎉 ${promo.code} applied! ${promo.description}`);
+      toast.success(`${promo.code} applied: ${promo.description}`);
     },
     onError: (err) => {
       setPromoError(err.message);
@@ -77,6 +80,9 @@ export function CheckoutPage() {
         deliveryFee,
         discount,
         total,
+        tip: tipPaid,
+        note: note.trim(),
+        paymentMethod,
         status: 'placed',
         deliveryType,
         address: deliveryType === 'delivery' ? deliveryAddress : restaurantName,
@@ -86,7 +92,7 @@ export function CheckoutPage() {
     onSuccess: (orderId) => {
       clearCart();
       queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
-      toast.success('🎉 Order placed successfully!');
+      toast.success('Order placed');
       navigate(`/order-confirmation/${orderId}`);
     },
     onError: () => toast.error('Failed to place order. Please try again.'),
@@ -133,7 +139,7 @@ export function CheckoutPage() {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { key: 'delivery', icon: Bike, label: 'Delivery', sub: `+${formatCurrency(restaurant?.deliveryFee ?? 0)} fee` },
-                  { key: 'pickup', icon: Store, label: 'Pickup', sub: 'Free — collect yourself' },
+                  { key: 'pickup', icon: Store, label: 'Pickup', sub: 'Free, you collect it' },
                 ].map(({ key, icon: Icon, label, sub }) => (
                   <button
                     key={key}
@@ -179,9 +185,9 @@ export function CheckoutPage() {
             <Section title="Payment">
               <div className="grid grid-cols-2 gap-3 mb-4">
                 {[
-                  { key: 'card', label: '💳 Credit/Debit Card' },
-                  { key: 'cod', label: '💵 Cash on Delivery' },
-                ].map(({ key, label }) => (
+                  { key: 'card', icon: CreditCard, label: 'Credit or debit card' },
+                  { key: 'cod', icon: Banknote, label: deliveryType === 'pickup' ? 'Cash at counter' : 'Cash on delivery' },
+                ].map(({ key, label, icon: Icon }) => (
                   <button
                     key={key}
                     onClick={() => setPaymentMethod(key)}
@@ -192,7 +198,7 @@ export function CheckoutPage() {
                       color: paymentMethod === key ? 'var(--color-brand)' : 'var(--color-text-secondary)',
                     }}
                   >
-                    {label}
+                    <Icon className="inline w-4 h-4 mr-2 align-text-bottom" aria-hidden="true" />{label}
                   </button>
                 ))}
               </div>
@@ -238,7 +244,7 @@ export function CheckoutPage() {
                     />
                   </div>
                   <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                    🔒 Card details stay on this device and no charge is made.
+                    Demo only. Card details stay on this device and no charge is made.
                   </p>
                 </div>
               )}
@@ -248,7 +254,36 @@ export function CheckoutPage() {
                   className="p-3 rounded-xl text-sm"
                   style={{ backgroundColor: 'var(--color-warning-bg)', color: 'var(--color-text-secondary)' }}
                 >
-                  Pay with cash when your order arrives at the door.
+                  {deliveryType === 'pickup' ? 'Pay with cash when you collect your order.' : 'Pay with cash when your order arrives at the door.'}
+                </div>
+              )}
+            </Section>
+
+            <Section title={deliveryType === 'pickup' ? 'Note for the kitchen' : 'Note and rider tip'}>
+              <textarea
+                value={note}
+                onChange={e => setNote(e.target.value.slice(0, 200))}
+                rows={2}
+                aria-label="Order note"
+                placeholder={deliveryType === 'pickup' ? 'No onions, extra napkins...' : 'Gate code, no onions...'}
+                className="input-base w-full px-4 py-2.5 text-sm resize-none"
+              />
+              {deliveryType === 'delivery' && (
+                <div className="flex flex-wrap items-center gap-2 mt-3" role="group" aria-label="Rider tip">
+                  {[0, 50, 100, 200].map(value => (
+                    <button
+                      key={value}
+                      onClick={() => setTip(value)}
+                      aria-pressed={tip === value}
+                      className="px-4 py-2 rounded-lg border text-sm font-semibold cursor-pointer"
+                      style={{
+                        borderColor: tip === value ? 'var(--color-brand)' : 'var(--color-border)',
+                        backgroundColor: tip === value ? 'var(--color-brand-light)' : 'transparent',
+                      }}
+                    >
+                      {value ? formatCurrency(value) : 'No tip'}
+                    </button>
+                  ))}
                 </div>
               )}
             </Section>
@@ -266,7 +301,7 @@ export function CheckoutPage() {
                       {promoCode.code}: {promoCode.description}{discount === 0 && ' (order too small)'}
                     </span>
                   </div>
-                  <button onClick={removePromoCode} style={{ color: 'var(--color-text-muted)' }}>
+                  <button aria-label="Remove promo code" onClick={removePromoCode} style={{ color: 'var(--color-text-muted)' }}>
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -320,7 +355,7 @@ export function CheckoutPage() {
                 Order Summary
               </h2>
               <p className="text-sm font-medium mb-3" style={{ color: 'var(--color-text-secondary)' }}>
-                📍 {restaurantName}
+                {restaurantName}
               </p>
 
               {/* Items */}
@@ -356,6 +391,7 @@ export function CheckoutPage() {
                   />
                 )}
                 <TotalRow label={deliveryType === 'pickup' ? 'Pickup (Free)' : 'Delivery fee'} value={deliveryFee === 0 ? 'Free' : formatCurrency(deliveryFee)} />
+                {tipPaid > 0 && <TotalRow label="Rider tip" value={formatCurrency(tipPaid)} />}
                 <div className="pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
                   <TotalRow label="Total" value={formatCurrency(total)} bold />
                 </div>

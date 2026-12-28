@@ -3,10 +3,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Edit, Trash2, X, Check, ToggleLeft, ToggleRight } from 'lucide-react';
 import { fetchRestaurants, deleteRestaurant, updateRestaurant, createRestaurant } from '../restaurants/restaurantService';
 import { Button } from '../../shared/components/Button';
-import { Input } from '../../shared/components/Input';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import toast from 'react-hot-toast';
+import { restaurantError } from '../../shared/utils/adminChecks';
+import { img } from '../../shared/utils/img';
 
 const EMPTY_FORM = {
   name: '', image: '', cuisines: '', city: 'Islamabad',
@@ -30,6 +31,7 @@ export function RestaurantsAdmin() {
     mutationFn: () => {
       const data = {
         ...form,
+        image: form.image.trim() || img('restaurant-dark'),
         cuisines: form.cuisines.split(',').map(c => c.trim()).filter(Boolean),
         rating: parseFloat(form.rating),
         reviewCount: parseInt(form.reviewCount, 10),
@@ -127,7 +129,7 @@ export function RestaurantsAdmin() {
                   </td>
                   <td className="px-4 py-3" style={{ color: 'var(--color-text-secondary)' }}>{r.city}</td>
                   <td className="px-4 py-3">
-                    <span className="font-semibold" style={{ color: 'var(--color-rating)' }}>⭐ {r.rating}</span>
+                    <span className="font-semibold" style={{ color: 'var(--color-rating)' }}>{Number(r.rating).toFixed(1)}</span>
                   </td>
                   <td className="px-4 py-3" style={{ color: 'var(--color-text-secondary)' }}>{formatCurrency(r.minOrder)}</td>
                   <td className="px-4 py-3">
@@ -197,7 +199,7 @@ export function RestaurantsAdmin() {
             </div>
             <div className="flex gap-3 px-6 pb-6">
               <Button variant="ghost" onClick={closeModal} className="flex-1">Cancel</Button>
-              <Button onClick={() => save()} loading={saving} className="flex-1">
+              <Button onClick={() => { const error = restaurantError(form); if (error) toast.error(error); else save(); }} loading={saving} className="flex-1">
                 <Check className="w-4 h-4" />
                 {editTarget ? 'Save Changes' : 'Create Restaurant'}
               </Button>

@@ -7,6 +7,9 @@ A food delivery demo built with React, Vite and IndexedDB. It runs entirely in t
 ## Features
 
 - Landing page with cuisine tiles, offers and photography; light and dark themes; designed empty states
+- A three.js model of the delivery route: the rider moves with the order, and a preview on the home page lets you step through the stages (flat drawing without WebGL)
+- Search finds dishes as well as restaurants; search within a menu; vegetarian filter
+- Reorder a past order at current menu prices; rider tip and order note; printable receipt
 - Side panel on restaurant pages with progress to the minimum order
 - Browse restaurants by city with search, cuisine, rating, price and offer filters
 - Menu with portions and extras, one-restaurant cart, promo codes, delivery fee and minimum order per restaurant
@@ -42,7 +45,7 @@ npm run build
 
 - Data lives in your browser. "Reset Demo Data" in the footer restores it.
 - Login and the admin guard are client-side only, with a fast hash for demo passwords. Do not use this pattern for real accounts.
-- Tracking is simulated from the order time: an order is delivered in under a minute. The route is an illustration, not a map.
+- Tracking is simulated from the order time: an order is delivered in under a minute. The route is an illustration, not a map. Vegetarian marks are part of the made-up sample data.
 - Tests cover the pure logic, not the UI.
 
 `vercel.json` rewrites all paths to `index.html` so deep links survive a refresh.

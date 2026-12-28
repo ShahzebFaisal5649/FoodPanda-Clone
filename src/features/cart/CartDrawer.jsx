@@ -52,7 +52,7 @@ export function CartDrawer({ isOpen, onClose }) {
       const promo = await validatePromoCode(promoInput, subtotal);
       setPromoCode(promo);
       setPromoInput('');
-      toast.success(`🎉 ${promo.code} applied! ${promo.description}`);
+      toast.success(`${promo.code} applied: ${promo.description}`);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -144,7 +144,7 @@ export function CartDrawer({ isOpen, onClose }) {
 
               {/* Clear cart */}
               <button
-                onClick={() => { clearCart(); toast('Cart cleared', { icon: '🗑️' }); }}
+                onClick={() => { clearCart(); toast('Cart cleared'); }}
                 className="flex items-center gap-2 text-xs py-1 hover:opacity-70 transition-opacity"
                 style={{ color: 'var(--color-text-muted)' }}
               >

@@ -5,8 +5,8 @@ import { db } from '../../shared/services/db';
 import { delay } from '../../shared/utils/delay';
 import { Button } from '../../shared/components/Button';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
-import { formatDateTime } from '../../shared/utils/formatTime';
 import toast from 'react-hot-toast';
+import { promoError } from '../../shared/utils/adminChecks';
 
 async function fetchPromoCodes() {
   await delay(100, 300);
@@ -193,7 +193,7 @@ export function PromoCodesAdmin() {
             </div>
             <div className="flex gap-3 px-6 pb-6">
               <Button variant="ghost" onClick={() => setModalOpen(false)} className="flex-1">Cancel</Button>
-              <Button onClick={() => create()} loading={creating} className="flex-1">
+              <Button onClick={() => { const error = promoError(form, promos); if (error) toast.error(error); else create(); }} loading={creating} className="flex-1">
                 <Check className="w-4 h-4" />Create Code
               </Button>
             </div>

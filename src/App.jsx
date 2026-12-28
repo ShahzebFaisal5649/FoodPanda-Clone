@@ -95,13 +95,13 @@ function App() {
               toastOptions={{
                 duration: 3500,
                 style: {
-                  fontFamily: 'Poppins, sans-serif',
+                  fontFamily: 'Instrument Sans, sans-serif',
                   fontSize: '14px',
                   borderRadius: '10px',
                   padding: '12px 16px',
                 },
                 success: {
-                  iconTheme: { primary: '#0F766E', secondary: '#fff' },
+                  iconTheme: { primary: '#B03A18', secondary: '#fff' },
                 },
               }}
             />

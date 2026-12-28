@@ -1,19 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Poppins", sans-serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Instrument Sans", sans-serif;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
 
-  --color-brand: #0F766E;
-  --color-brand-50: #E6F5F3;
-  --color-brand-100: #C4EBE6;
-  --color-brand-200: #99DDD5;
-  --color-brand-300: #5EC7BD;
-  --color-brand-400: #2AA89D;
-  --color-brand-500: #0F766E;
-  --color-brand-600: #0D645E;
-  --color-brand-700: #0B514C;
-  --color-brand-800: #083F3B;
-  --color-brand-900: #062E2B;
+  --color-brand: #B03A18;
+  --color-brand-50: #FBEDE7;
+  --color-brand-100: #F5D5C9;
+  --color-brand-200: #EBB29D;
+  --color-brand-300: #DE8769;
+  --color-brand-400: #C94E29;
+  --color-brand-500: #B03A18;
+  --color-brand-600: #942F12;
+  --color-brand-700: #77260F;
+  --color-brand-800: #591D0C;
+  --color-brand-900: #3B1308;
 
   --color-neutral-50: #F7F8F8;
   --color-neutral-100: #E8E9EA;
@@ -73,10 +79,10 @@
   --color-border: #E8E9EA;
   --color-border-strong: #D3D5D7;
 
-  --color-brand: #0F766E;
-  --color-brand-hover: #0D645E;
-  --color-brand-light: #E6F5F3;
-  --color-brand-muted: #C4EBE6;
+  --color-brand: #B03A18;
+  --color-brand-hover: #942F12;
+  --color-brand-light: #FBEDE7;
+  --color-brand-muted: #F5D5C9;
 
   --color-success: #3c8264;
   --color-success-bg: #CBE7DB;
@@ -122,8 +128,8 @@
   --color-border: #2e3340;
   --color-border-strong: #404754;
 
-  --color-brand: #2AA89D;              /* lightened for dark bg contrast ✓ */
-  --color-brand-hover: #5EC7BD;
+  --color-brand: #C94E29;              /* lightened for dark bg contrast ✓ */
+  --color-brand-hover: #DE8769;
   --color-brand-light: #0f2a28;
   --color-brand-muted: #123532;
 
@@ -153,7 +159,7 @@ html {
 }
 
 body {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
   transition: background-color var(--transition-normal), color var(--transition-normal);
@@ -161,24 +167,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* =============================================
-   SKELETON LOADER SHIMMER
-   ============================================= */
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-bg-tertiary) 25%,
-    var(--color-bg-secondary) 50%,
-    var(--color-bg-tertiary) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  background-color: var(--color-bg-tertiary);
+  animation: pulse 1.5s infinite;
   border-radius: var(--radius-sm);
-}
-
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
 }
 
 /* =============================================
@@ -321,7 +313,7 @@ body {
 
 .input-base:focus {
   border-color: var(--color-brand);
-  box-shadow: 0 0 0 3px rgba(15,118,110, 0.15);
+  box-shadow: 0 0 0 3px rgba(176,58,24, 0.15);
   outline: none;
 }
 
@@ -418,7 +410,7 @@ body {
 
 .admin-input:focus {
   border-color: var(--color-brand);
-  box-shadow: 0 0 0 3px rgba(15,118,110, 0.12);
+  box-shadow: 0 0 0 3px rgba(176,58,24, 0.12);
 }
 
 /* =============================================
@@ -445,34 +437,37 @@ body {
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root:not(.dark) {
-  --color-bg-primary: #fbfaf7;
-  --color-bg-secondary: #f4f2ec;
-  --color-bg-tertiary: #ebe8e0;
-  --color-text-primary: #17211f;
-  --color-text-secondary: #55625f;
-  --color-text-muted: #8b9693;
-  --color-border: #e6e2d8;
-  --color-accent: #f59e0b;
+  --color-bg-primary: #faf7f1;
+  --color-bg-secondary: #f2ede4;
+  --color-bg-tertiary: #e9e2d6;
+  --color-text-primary: #211b15;
+  --color-text-secondary: #5f554a;
+  --color-text-muted: #857a6c;
+  --color-border: #ded6c8;
 }
 .dark {
-  --color-bg-primary: #0e1413;
-  --color-bg-secondary: #111918;
-  --color-bg-tertiary: #202b29;
-  --color-surface: #172120;
-  --color-surface-raised: #1d2927;
-  --color-border: #2a3836;
-  --color-brand-light: #12322f;
+  --color-bg-primary: #161210;
+  --color-bg-secondary: #1b1714;
+  --color-bg-tertiary: #2a241f;
+  --color-surface: #211c18;
+  --color-surface-raised: #29231e;
+  --color-border: #3a322b;
+  --color-brand: #d25430;
+  --color-brand-hover: #e06a46;
+  --color-brand-light: #33201a;
+  --color-brand-muted: #4a2a20;
 }
-body { font-family: "Plus Jakarta Sans", "Poppins", sans-serif; background-color: var(--color-bg-primary); }
-h1, h2, h3 { letter-spacing: -0.015em; }
+body { background-color: var(--color-bg-primary); }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
 
-.lift { transition: transform .25s ease, box-shadow .25s ease; }
-.lift:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(12, 40, 36, .35); }
-.rise { animation: slideInUp .5s cubic-bezier(.2, .7, .2, 1) both; }
+.lift { transition: transform .2s ease, border-color .2s ease; }
+.lift:hover { transform: translateY(-3px); border-color: var(--color-text-primary); }
+.rise { animation: slideInUp .4s cubic-bezier(.2, .7, .2, 1) both; }
 .zoom img { transition: transform .5s ease; }
-.zoom:hover img { transform: scale(1.07); }
-@keyframes float { 50% { transform: translateY(-8px); } }
-.float { animation: float 6s ease-in-out infinite; }
+.zoom:hover img { transform: scale(1.04); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
-:root { --color-accent: #f59e0b; }
+@media print {
+  header, footer, .no-print { display: none !important; }
+  body { background: #fff; }
+}

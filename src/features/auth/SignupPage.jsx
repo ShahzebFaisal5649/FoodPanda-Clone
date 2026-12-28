@@ -21,7 +21,6 @@ export function SignupPage() {
   const [searchParams] = useSearchParams();
   const next = searchParams.get('next') || '/';
   const { setUser } = useAuthStore();
-  const { setCartKey } = useCartStore();
   const navigate = useNavigate();
 
   const { mutate, isPending } = useMutation({
@@ -29,7 +28,7 @@ export function SignupPage() {
     onSuccess: async (user) => {
       setUser(user);
       await useCartStore.getState().setCartKeyAndMerge(user.id);
-      toast.success(`Welcome to Zestrun, ${user.name.split(' ')[0]}! 🎉`);
+      toast.success(`Welcome to Zestrun, ${user.name.split(' ')[0]}!`);
       navigate(next, { replace: true });
     },
     onError: (err) => {
@@ -61,7 +60,7 @@ export function SignupPage() {
       <div className="w-full max-w-md lg:max-w-4xl lg:grid lg:grid-cols-2 lg:gap-6 lg:items-stretch">
         <div className="relative hidden lg:block overflow-hidden rounded-3xl" aria-hidden="true">
           <img src={img('biryani-platter')} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 35%,rgba(6,30,28,.92))' }} />
+          <div className="absolute inset-0" style={{ background: 'rgba(24,16,11,.64)' }} />
           <p className="absolute bottom-6 left-6 right-6 text-3xl font-extrabold text-white">Your table, delivered.</p>
         </div>
         <div
@@ -75,7 +74,7 @@ export function SignupPage() {
           {/* Brand header */}
           <div
             className="px-8 py-6 text-center"
-            style={{ background: 'linear-gradient(135deg, var(--color-brand) 0%, #134e4a 100%)' }}
+            style={{ background: 'var(--color-brand)' }}
           >
             <div className="flex justify-center mb-3"><Logo size={48} /></div>
             <h1 className="text-xl font-black text-white">Create your account</h1>

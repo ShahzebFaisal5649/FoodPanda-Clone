@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   MapPin, ChevronDown, Search, ShoppingCart, Heart,
-  User, LogOut, ClipboardList, Shield, Menu, X,
+  LogOut, ClipboardList, Shield, Menu, X,
 } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/store/useAuthStore';
 import { useCartStore } from '../../features/cart/store/useCartStore';
@@ -106,7 +106,7 @@ export function Header({ onCartOpen }) {
                   }}
                   onFocus={e => {
                     e.target.style.borderColor = 'var(--color-brand)';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(15,118,110,0.18)';
+                    e.target.style.boxShadow = '0 0 0 3px rgba(176,58,24,0.18)';
                   }}
                   onBlur={e => {
                     e.target.style.borderColor = 'var(--color-border)';

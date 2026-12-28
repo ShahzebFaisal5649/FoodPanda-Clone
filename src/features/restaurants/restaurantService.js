@@ -15,11 +15,14 @@ export async function fetchRestaurants({ city, search, cuisine, cuisines, sortBy
 
   if (search) {
     const q = search.toLowerCase();
-    filtered = filtered.filter(
-      r =>
-        r.name.toLowerCase().includes(q) ||
-        r.cuisines.some(c => c.toLowerCase().includes(q))
-    );
+    // Dish names count too, so "biryani" finds every kitchen that cooks it.
+    const dishes = new Map();
+    for (const item of await db.menuItems.toArray()) {
+      if (item.name.toLowerCase().includes(q) && !dishes.has(item.restaurantId)) dishes.set(item.restaurantId, item.name);
+    }
+    filtered = filtered
+      .filter(r => r.name.toLowerCase().includes(q) || r.cuisines.some(c => c.toLowerCase().includes(q)) || dishes.has(r.id))
+      .map(r => ({ ...r, matchedDish: dishes.get(r.id) }));
   }
 
   if (cuisine) {
@@ -68,10 +71,6 @@ export async function fetchRestaurants({ city, search, cuisine, cuisines, sortBy
       if (a.isOpen !== b.isOpen) return a.isOpen ? -1 : 1;
       return b.rating - a.rating;
     });
-  }
-
-  if (import.meta.env.DEV) {
-    console.debug('[fetchRestaurants] Active Filters:', { city, search, cuisine, sortBy, openOnly, minRating, priceRanges, hasOffers }, '-> Match Count:', filtered.length);
   }
 
   return filtered;

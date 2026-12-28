@@ -1,6 +1,6 @@
 import { liveState } from '../order-tracking/tracking';
 import { useQuery } from '@tanstack/react-query';
-import { UtensilsCrossed, ShoppingBag, Users, Star, TrendingUp, DollarSign } from 'lucide-react';
+import { UtensilsCrossed, ShoppingBag, Users, Star, DollarSign } from 'lucide-react';
 import { db } from '../../shared/services/db';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
@@ -25,7 +25,7 @@ const STATUS_COLORS = {
   placed: '#3B82F6',
   preparing: '#F59E0B',
   picked_up: '#10B981',
-  on_the_way: '#0F766E',
+  on_the_way: '#B03A18',
   delivered: '#22C55E',
   cancelled: '#EF4444',
 };
@@ -37,18 +37,18 @@ export function AdminDashboard() {
   });
 
   const stats = [
-    { label: 'Restaurants', value: data?.restaurants ?? '—', icon: UtensilsCrossed, color: '#0F766E' },
+    { label: 'Restaurants', value: data?.restaurants ?? '—', icon: UtensilsCrossed, color: '#B03A18' },
     { label: 'Total Orders', value: data?.orders ?? '—', icon: ShoppingBag, color: '#3B82F6' },
     { label: 'Users', value: data?.users ?? '—', icon: Users, color: '#10B981' },
     { label: 'Reviews', value: data?.reviews ?? '—', icon: Star, color: '#F59E0B' },
-    { label: 'Delivered Revenue', value: data?.revenue != null ? formatCurrency(data.revenue) : '—', icon: DollarSign, color: '#8B5CF6' },
+    { label: 'Delivered Revenue', value: data?.revenue != null ? formatCurrency(data.revenue) : '—', icon: DollarSign, color: '#6B5B3E' },
   ];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black" style={{ color: 'var(--color-text-primary)' }}>Dashboard</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>Welcome back, Admin 👋</p>
+        <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>Orders, restaurants and customers at a glance.</p>
       </div>
 
       {/* Stats */}
@@ -112,7 +112,7 @@ export function AdminDashboard() {
                       color: STATUS_COLORS[order.status] || '#6B7280',
                     }}
                   >
-                    {order.status.replace('_', ' ')}
+                    {order.status.replaceAll('_', ' ')}
                   </span>
                   <span className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
                     {formatCurrency(order.total)}

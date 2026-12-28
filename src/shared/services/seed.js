@@ -28,6 +28,10 @@ const MENUS = {
   cafe: ['Coffee|Flat White*|390|coffee-pastry|Double ristretto, velvet milk.', 'Coffee|Black Americano|290|coffee|Single origin, medium roast.', 'Bakery|Butter Croissant*|280|croissant|Laminated over two days.', 'Bakery|Sourdough Loaf|520|bread|Crackling crust, open crumb.', 'Cakes|Chocolate Drip Cake*|520|cake|A slice of our signature layer cake.', 'Cakes|Classic Tiramisu|540|tiramisu|Coffee and cocoa.'],
   continental: ['Plates|Lemon Butter Salmon*|1850|salmon|With charred greens.', 'Plates|Herb Meatballs*|920|kofta|Beef meatballs on leaf salad.', 'Plates|Braised Ribs|2100|ribs|Six-hour braise, rich pan jus.', 'Bowls|Garden Paneer Bowl|760|skillet|Paneer, peppers, basil and grains.', 'Bowls|Penne Primavera|840|penne|Seasonal vegetables and parmesan.', 'Sweets|Panna Cotta|450|panna-cotta|Vanilla bean.'],
 };
+const VEGETARIAN = new Set(['Paneer Tikka Skillet', 'Buttered Naan Basket', 'Mint Margarita', 'Saffron Panna Cotta', 'Parmesan Fries', 'Cold Brew',
+  'Triple Chunk Cookie', 'Basil Tofu Claypot', 'Jasmine Tea', 'Coconut Pudding', 'Margherita', 'Four Cheese', 'Penne Arrabbiata', 'Tiramisu', 'Fresh Orange Juice',
+  'Green Tea', 'Matcha Cream Pot', 'Mango Cooler', 'Berry Sunset', 'Sweet Lassi', 'Strawberry Panna Cotta', 'Chocolate Drip Cake', 'Cookie Stack', 'Flat White',
+  'Black Americano', 'Butter Croissant', 'Sourdough Loaf', 'Classic Tiramisu', 'Garden Paneer Bowl', 'Penne Primavera', 'Panna Cotta']);
 const SIZE = { name: 'Portion', required: true, options: [{ label: 'Regular', priceDelta: 0 }, { label: 'Large', priceDelta: 250 }] };
 const EXTRAS = [{ name: 'Extra Sauce', price: 60 }, { name: 'Side Salad', price: 120 }];
 const SIZED = ['Charcoal', 'Karahi', 'Burgers', 'Pizza', 'Plates'];
@@ -87,7 +91,7 @@ export async function performSeed(db) {
         const sized = SIZED.includes(category);
         return {
           restaurantId, category, name: title.replace('*', ''), price: Number(price), isPopular: title.endsWith('*'),
-          description: about, image: img(photo), variants: sized ? [SIZE] : [], addons: sized ? EXTRAS : [],
+          description: about, image: img(photo), isVeg: VEGETARIAN.has(title.replace('*', '')), variants: sized ? [SIZE] : [], addons: sized ? EXTRAS : [],
         };
       }));
       await db.reviews.bulkAdd([

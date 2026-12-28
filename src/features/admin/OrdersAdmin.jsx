@@ -103,7 +103,7 @@ export function OrdersAdmin() {
                         border: `1px solid ${status === step.key ? 'var(--color-brand)' : 'var(--color-border)'}`,
                       }}
                     >
-                      {step.icon} {step.label}
+                      {step.label}
                     </button>
                   ))}
                   <button
@@ -114,7 +114,7 @@ export function OrdersAdmin() {
                       color: order.status === 'cancelled' ? '#fff' : 'var(--color-error)',
                     }}
                   >
-                    ❌ Cancel
+                    Cancel
                   </button>
                 </div>
               </div>

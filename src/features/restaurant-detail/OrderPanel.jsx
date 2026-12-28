@@ -33,7 +33,7 @@ export function OrderPanel({ restaurant }) {
           </ul>
         )}
         <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--color-bg-tertiary)' }}>
-          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (subtotal / restaurant.minOrder) * 100)}%`, backgroundColor: shortBy ? 'var(--color-accent)' : 'var(--color-brand)' }} />
+          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (subtotal / restaurant.minOrder) * 100)}%`, backgroundColor: shortBy ? 'var(--color-warning)' : 'var(--color-brand)' }} />
         </div>
         <p className="text-xs mt-2 mb-4" style={{ color: 'var(--color-text-secondary)' }}>
           {shortBy ? `Add ${formatCurrency(shortBy)} to reach the minimum order` : 'Minimum order reached'}

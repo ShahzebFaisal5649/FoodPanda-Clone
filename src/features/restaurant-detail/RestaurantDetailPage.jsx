@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -33,6 +33,8 @@ export function RestaurantDetailPage() {
   const [reviewText, setReviewText] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [activeTab, setActiveTab] = useState('menu'); // 'menu' | 'reviews'
+  const [dishQuery, setDishQuery] = useState('');
+  const [vegOnly, setVegOnly] = useState(false);
   const categoryRefs = useRef({});
 
   const { data: restaurant, isLoading: loadingRestaurant } = useQuery({
@@ -52,14 +54,10 @@ export function RestaurantDetailPage() {
     enabled: !!id,
   });
 
-  // Build category list
-  const categories = [...new Set(menuItems.map(i => i.category))];
-
-  useEffect(() => {
-    if (categories.length > 0 && !activeCategory) {
-      setActiveCategory(categories[0]);
-    }
-  }, [categories.join(',')]);
+  const term = dishQuery.trim().toLowerCase();
+  const shownItems = menuItems.filter(i => (!vegOnly || i.isVeg) && (!term || `${i.name} ${i.description}`.toLowerCase().includes(term)));
+  const categories = [...new Set(shownItems.map(i => i.category))];
+  const currentCategory = categories.includes(activeCategory) ? activeCategory : categories[0];
 
   // Review mutation
   const { mutate: submitReview, isPending: submittingReview } = useMutation({
@@ -94,7 +92,7 @@ export function RestaurantDetailPage() {
   function handleFavorite() {
     if (!user) { navigate(`/login?next=/restaurant/${id}`); return; }
     const added = toggle(user.id, restaurant.id);
-    toast(added ? '❤️ Added to favorites' : 'Removed from favorites', { duration: 2000 });
+    toast(added ? 'Added to favourites' : 'Removed from favourites', { duration: 2000 });
   }
 
   function handleQuickAdd(item) {
@@ -110,7 +108,7 @@ export function RestaurantDetailPage() {
         variantLabel: '-',
       });
       if (result === 'switched') {
-        toast('🔄 Cart cleared — new restaurant added', { duration: 3000 });
+        toast('Cart cleared for the new restaurant', { duration: 3000 });
       } else if (result === 'added') {
         toast.success(`${item.name} added to cart!`, { duration: 2000 });
       }
@@ -159,11 +157,12 @@ export function RestaurantDetailPage() {
       {/* ── Hero image ─────────────────────────────────────────────────────── */}
       <div className="relative h-60 sm:h-96 overflow-hidden">
         <img src={restaurant.image} alt={restaurant.name} className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-black/20" />
 
         {/* Back */}
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
+          aria-label="Go back"
           className="absolute top-4 left-4 w-9 h-9 rounded-full flex items-center justify-center bg-black/40 text-white hover:opacity-80 transition-opacity"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -172,6 +171,7 @@ export function RestaurantDetailPage() {
         {/* Fav */}
         <button
           onClick={handleFavorite}
+          aria-label={isFav ? 'Remove from favourites' : 'Add to favourites'}
           className="absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center bg-black/40 hover:opacity-80 transition-opacity"
         >
           <Heart
@@ -268,8 +268,8 @@ export function RestaurantDetailPage() {
                     onClick={() => scrollToCategory(cat)}
                     className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
                     style={{
-                      backgroundColor: activeCategory === cat ? 'var(--color-brand-light)' : 'transparent',
-                      color: activeCategory === cat ? 'var(--color-brand)' : 'var(--color-text-secondary)',
+                      backgroundColor: currentCategory === cat ? 'var(--color-brand-light)' : 'transparent',
+                      color: currentCategory === cat ? 'var(--color-brand)' : 'var(--color-text-secondary)',
                     }}
                   >
                     {cat}
@@ -288,8 +288,8 @@ export function RestaurantDetailPage() {
                     onClick={() => scrollToCategory(cat)}
                     className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors"
                     style={{
-                      backgroundColor: activeCategory === cat ? 'var(--color-brand)' : 'var(--color-bg-secondary)',
-                      color: activeCategory === cat ? '#fff' : 'var(--color-text-secondary)',
+                      backgroundColor: currentCategory === cat ? 'var(--color-brand)' : 'var(--color-bg-secondary)',
+                      color: currentCategory === cat ? '#fff' : 'var(--color-text-secondary)',
                     }}
                   >
                     {cat}
@@ -297,12 +297,31 @@ export function RestaurantDetailPage() {
                 ))}
               </div>
 
+              <div className="flex flex-wrap items-center gap-4 mb-5">
+                <input
+                  type="search"
+                  value={dishQuery}
+                  onChange={e => setDishQuery(e.target.value)}
+                  placeholder="Search this menu"
+                  aria-label="Search this menu"
+                  className="input-base flex-1 min-w-40 px-4 py-2 text-sm"
+                />
+                <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                  <input type="checkbox" checked={vegOnly} onChange={e => setVegOnly(e.target.checked)} style={{ accentColor: 'var(--color-brand)' }} />
+                  Vegetarian only
+                </label>
+              </div>
+
+              {!loadingMenu && shownItems.length === 0 && (
+                <p className="py-10 text-center text-sm" style={{ color: 'var(--color-text-secondary)' }}>No dishes match. Try another word or turn off the vegetarian filter.</p>
+              )}
+
               {loadingMenu ? (
                 <div className="flex justify-center py-12"><LoadingSpinner size="lg" /></div>
               ) : (
                 <div className="space-y-8">
                   {categories.map(cat => {
-                    const items = menuItems.filter(i => i.category === cat);
+                    const items = shownItems.filter(i => i.category === cat);
                     return (
                       <div key={cat} ref={el => categoryRefs.current[cat] = el}>
                         <h2
@@ -352,6 +371,7 @@ export function RestaurantDetailPage() {
                   <button
                     key={s}
                     type="button"
+                    aria-label={`${s} of 5 stars`}
                     onClick={user ? (e) => { e.stopPropagation(); setReviewRating(s); } : undefined}
                     style={{ cursor: !user ? 'pointer' : 'default' }}
                   >
@@ -492,7 +512,7 @@ function MenuItemRow({ item, cartQty, isRestaurantOpen, onAdd, onCustomize }) {
             className="inline-block mb-1 px-2 py-0.5 rounded-full text-xs font-semibold"
             style={{ backgroundColor: 'var(--color-brand-light)', color: 'var(--color-brand)' }}
           >
-            🔥 Popular
+            Popular{item.isVeg ? ' · Vegetarian' : ''}
           </span>
         )}
         <h3 className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>

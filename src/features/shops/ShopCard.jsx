@@ -1,4 +1,4 @@
-import { Heart, Clock, Bike, Star } from 'lucide-react';
+import { Heart, Clock, Bike, } from 'lucide-react';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
@@ -20,7 +20,7 @@ export function ShopCard({ shop }) {
       return;
     }
     const added = toggle(user.id, shop.id, 'shop');
-    toast(added ? `❤️ Saved ${shop.name} to favorites` : `Removed ${shop.name} from favorites`, { duration: 2000 });
+    toast(added ? `Saved ${shop.name} to favourites` : `Removed ${shop.name} from favorites`, { duration: 2000 });
   }
 
   return (

@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Clock, Bike, Heart, BadgePercent, Star } from 'lucide-react';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
 import { formatDeliveryTime } from '../../shared/utils/formatTime';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
 
 export function RestaurantCard({ restaurant, mode }) {
   const { user } = useAuthStore();
@@ -22,7 +21,7 @@ export function RestaurantCard({ restaurant, mode }) {
       return;
     }
     const added = toggle(user.id, restaurant.id, 'restaurant');
-    toast(added ? `❤️ Added to favorites` : `Removed from favorites`, { duration: 2000 });
+    toast(added ? 'Added to favourites' : 'Removed from favourites', { duration: 2000 });
   }
 
   const priceRangeLabel = ['', '$', '$$', '$$$'][restaurant.priceRange] || '$$';
@@ -78,8 +77,8 @@ export function RestaurantCard({ restaurant, mode }) {
           <Heart
             className="w-4 h-4"
             style={{
-              color: isFav ? '#fb7185' : '#fff',
-              fill: isFav ? '#fb7185' : 'none',
+              color: isFav ? '#ff8a66' : '#fff',
+              fill: isFav ? '#ff8a66' : 'none',
             }}
           />
         </button>
@@ -113,6 +112,10 @@ export function RestaurantCard({ restaurant, mode }) {
         <p className="text-sm mb-2.5 line-clamp-1" style={{ color: 'var(--color-text-secondary)' }}>
           {restaurant.cuisines.join(' · ')}
         </p>
+
+        {restaurant.matchedDish && (
+          <p className="text-sm mb-2 font-semibold" style={{ color: 'var(--color-brand)' }}>Serves {restaurant.matchedDish}</p>
+        )}
 
         {/* Stats row */}
         <div className="flex items-center gap-3 flex-wrap">

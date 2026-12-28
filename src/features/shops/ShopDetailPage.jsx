@@ -1,80 +1,84 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Minus, Plus } from 'lucide-react';
 import { db } from '../../shared/services/db';
-import { useEffect } from 'react';
 import { Button } from '../../shared/components/Button';
+import { usePantryStore } from '../pantry/usePantryStore';
+import { pantryTotals } from '../../shared/utils/pricing';
+import { formatCurrency } from '../../shared/utils/formatCurrency';
+
+// Which pantry aisles each kind of shop stocks.
+const AISLES = {
+  Pharmacy: ['Personal Care'],
+  Beauty: ['Personal Care'],
+  'Health & Beauty': ['Personal Care'],
+  'Bakery & Dessert': ['Snacks & Confectionery'],
+  'Frozen Food': ['Dairy Products'],
+  'Fresh Bazaar': ['Dairy Products', 'Beverages'],
+  'Fruits & Vegetables': ['Beverages'],
+};
 
 export default function ShopDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const { items, addItem, removeItem } = usePantryStore();
 
-  const { data: shop } = useQuery({
+  const { data: shop, isLoading } = useQuery({
     queryKey: ['shop', id],
-    queryFn: async () => {
-      if (!id) return null;
-      return db.shops.get(Number(id));
-    },
+    queryFn: () => db.shops.get(Number(id)).then((s) => s ?? null),
   });
+  const { data: products = [] } = useQuery({ queryKey: ['pantry-products'], queryFn: () => db.products.toArray() });
 
-  const { data: products = [] } = useQuery({
-    queryKey: ['products-for-shop', id],
-    queryFn: async () => {
-      // For now show all products as a simple storefront; later this will be scoped per-shop
-      return db.products.toArray();
-    },
-  });
-
-  useEffect(() => {
-    if (import.meta.env && import.meta.env.DEV) {
-      console.debug('[ShopDetailPage] Opened shop', { id, shop, productsCount: products.length });
-    }
-  }, [id, shop, products.length]);
-
+  if (isLoading) return null;
   if (!shop) {
     return (
       <div className="p-8">
-        <p className="text-sm text-neutral-500">Shop not found.</p>
-        <Button variant="ghost" onClick={() => navigate('/shops')}>Back to Shops</Button>
+        <p className="mb-3">Shop not found.</p>
+        <Link to="/shops" style={{ color: 'var(--color-brand)' }}>Back to shops</Link>
       </div>
     );
   }
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex gap-8">
-      <div className="w-full lg:w-3/4">
-        <div className="rounded-2xl p-6 mb-6 border" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
-          <h1 className="text-2xl font-extrabold mb-1">{shop.name}</h1>
-          <p className="text-sm text-neutral-500 mb-2">{shop.shopType} • {shop.city}</p>
-          <p className="text-sm text-neutral-600">Delivery {shop.deliveryTimeMins} mins • Fee ₨{shop.deliveryFee}</p>
-        </div>
+  const aisles = AISLES[shop.shopType];
+  const shelf = aisles ? products.filter((p) => aisles.includes(p.category)) : products;
+  const { total } = pantryTotals(items);
+  const card = { borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' };
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {products.slice(0, 24).map(p => (
-            <div key={p.name} className="border rounded-xl p-3 bg-white">
-              <img src={p.image} alt={p.name} className="w-full h-40 object-cover rounded-md mb-3" />
-              <h3 className="font-bold text-sm mb-1">{p.name}</h3>
-              <p className="text-xs text-neutral-500 mb-2">{p.category}</p>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-sm font-bold">₨{p.price}</div>
-                  {p.originalPrice && p.originalPrice > p.price && (
-                    <div className="text-xs text-neutral-400 line-through">₨{p.originalPrice}</div>
-                  )}
-                </div>
-                <Button size="sm">Add</Button>
-              </div>
-            </div>
-          ))}
-        </div>
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="rounded-2xl p-6 mb-6 border" style={card}>
+        <h1 className="text-2xl font-extrabold mb-1">{shop.name}</h1>
+        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          {shop.shopType} · {shop.city} · about {shop.deliveryTimeMins} min
+        </p>
       </div>
 
-      <aside className="w-80 sticky top-24 self-start">
-        <div className="border rounded-xl p-4" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
-          <h4 className="font-extrabold mb-2">Your Cart</h4>
-          <p className="text-sm text-neutral-500">Cart functionality is available in the global cart.</p>
-          <Button className="mt-4" onClick={() => navigate('/checkout')}>Go to Checkout</Button>
-        </div>
-      </aside>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        {shelf.map((p) => {
+          const qty = items.find((i) => i.id === p.id)?.qty ?? 0;
+          return (
+            <div key={p.id} className="border rounded-xl p-3" style={card}>
+              <img src={p.image} alt={p.name} className="w-full aspect-[4/3] object-cover rounded-lg mb-3" />
+              <h3 className="font-bold text-sm">{p.name}</h3>
+              <p className="text-sm font-bold my-2" style={{ color: 'var(--color-brand)' }}>{formatCurrency(p.price)}</p>
+              {qty === 0 ? (
+                <Button size="sm" className="w-full" onClick={() => addItem(p)}>Add</Button>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <button aria-label={`Remove one ${p.name}`} onClick={() => removeItem(p.id)} className="p-2"><Minus className="w-4 h-4" /></button>
+                  <span className="font-bold text-sm">{qty}</span>
+                  <button aria-label={`Add one ${p.name}`} onClick={() => addItem(p)} className="p-2"><Plus className="w-4 h-4" /></button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {items.length > 0 && (
+        <Link to="/pantry" className="sticky bottom-4 mt-6 block text-center rounded-2xl p-4 font-bold text-white" style={{ backgroundColor: 'var(--color-brand)' }}>
+          Review pantry basket · {formatCurrency(total)}
+        </Link>
+      )}
     </div>
   );
 }

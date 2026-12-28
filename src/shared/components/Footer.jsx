@@ -1,4 +1,6 @@
-import { Globe, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Logo } from './Logo';
 import { resetAndReseed } from '../services/db';
 import toast from 'react-hot-toast';
 
@@ -8,10 +10,11 @@ export function Footer() {
       try {
         await resetAndReseed();
         // Clear stores
-        localStorage.removeItem('fp-cart');
-        localStorage.removeItem('fp-favorites');
-        localStorage.removeItem('fp-location');
-        sessionStorage.removeItem('fp-auth');
+        localStorage.removeItem('zr-cart');
+        localStorage.removeItem('zr-favorites');
+        localStorage.removeItem('zr-pantry');
+        localStorage.removeItem('zr-location');
+        sessionStorage.removeItem('zr-auth');
         toast.success('Demo data restored successfully! Reloading...');
         setTimeout(() => {
           window.location.href = '/';
@@ -28,51 +31,17 @@ export function Footer() {
       style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8 text-sm">
-          <div>
-            <h4 className="font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>Popular Cities</h4>
-            <ul className="space-y-2" style={{ color: 'var(--color-text-secondary)' }}>
-              <li><a href="#" className="hover:text-brand transition-colors">Food Delivery Islamabad</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Food Delivery Lahore</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Food Delivery Karachi</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Food Delivery Rawalpindi</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>Customer Support</h4>
-            <ul className="space-y-2" style={{ color: 'var(--color-text-secondary)' }}>
-              <li><a href="#" className="hover:text-brand transition-colors">Help Center</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Refunds &amp; Returns</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Partner with Us</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Careers</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>Terms &amp; Policies</h4>
-            <ul className="space-y-2" style={{ color: 'var(--color-text-secondary)' }}>
-              <li><a href="#" className="hover:text-brand transition-colors">Terms of Service</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Privacy Policy</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">Security Information</a></li>
-              <li><a href="#" className="hover:text-brand transition-colors">All Cuisines</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>Language &amp; Region</h4>
-            <div className="flex items-center gap-2 p-2.5 rounded-lg border w-fit" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-bg-secondary)' }}>
-              <Globe className="w-4 h-4" style={{ color: 'var(--color-text-secondary)' }} />
-              <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>English (Pakistan)</span>
-            </div>
-            <div className="mt-4 flex gap-3 text-2xl">
-              <span>🇵🇰</span>
-              <span>🐼</span>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+          <Link to="/" className="flex items-center gap-2 font-black" style={{ color: 'var(--color-brand)' }}><Logo size={28} /> Zestrun</Link>
+          <nav className="flex gap-5 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+            <Link to="/">Delivery</Link><Link to="/pickup">Pickup</Link><Link to="/pantry">Pantry</Link><Link to="/shops">Shops</Link>
+          </nav>
         </div>
 
         <div className="pt-6 border-t text-center flex flex-col sm:flex-row items-center justify-between gap-4" style={{ borderColor: 'var(--color-border)' }}>
           <div className="flex items-center gap-3 flex-wrap justify-center sm:justify-start">
             <p className="text-xs text-left" style={{ color: 'var(--color-text-muted)' }}>
-              © 2026 foodpanda Clone — built for internal skills demonstration purposes only.
+              Zestrun is a portfolio demo. Every business, person and price is made up.
             </p>
             <button
               onClick={handleResetData}
@@ -82,11 +51,6 @@ export function Footer() {
               <RefreshCw className="w-3 h-3" />
               Reset Demo Data
             </button>
-          </div>
-          <div className="flex gap-4 text-xs" style={{ color: 'var(--color-text-muted)' }}>
-            <a href="#" className="hover:text-brand transition-colors">Press</a>
-            <a href="#" className="hover:text-brand transition-colors">Security</a>
-            <a href="#" className="hover:text-brand transition-colors">Sitemap</a>
           </div>
         </div>
       </div>

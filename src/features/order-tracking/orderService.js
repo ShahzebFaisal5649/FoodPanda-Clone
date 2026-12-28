@@ -30,10 +30,10 @@ export async function fetchAllOrders() {
 
 export async function updateOrderStatus(id, status) {
   await delay(200, 400);
-  await db.orders.update(Number(id), { status });
+  await db.orders.update(Number(id), { status, manualAt: status === 'cancelled' ? null : new Date() });
 }
 
-// Simulate order status progression for tracking
+// Stage labels; timing lives in tracking.js
 export const ORDER_STATUS_STEPS = [
   { key: 'placed', label: 'Order Placed', icon: '📝', desc: 'We received your order' },
   { key: 'preparing', label: 'Preparing', icon: '👨‍🍳', desc: 'The restaurant is preparing your food' },

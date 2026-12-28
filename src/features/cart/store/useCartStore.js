@@ -127,7 +127,7 @@ export const useCartStore = create(
       },
 
       // Add item — enforces single-restaurant rule
-      addItem(item) {
+      addItem(item, qty = 1) {
         const { items, restaurantId } = get();
 
         // If cart has items from a different restaurant, clear first
@@ -139,7 +139,7 @@ export const useCartStore = create(
             return 'cancelled';
           }
           set({
-            items: [{ ...item, qty: 1 }],
+            items: [{ ...item, qty }],
             restaurantId: item.restaurantId,
             restaurantName: item.restaurantName,
             promoCode: null,
@@ -156,13 +156,13 @@ export const useCartStore = create(
           set({
             items: items.map(i =>
               i.menuItemId === item.menuItemId && i.variantLabel === item.variantLabel
-                ? { ...i, qty: i.qty + 1 }
+                ? { ...i, qty: i.qty + qty }
                 : i
             ),
           });
         } else {
           set({
-            items: [...items, { ...item, qty: 1 }],
+            items: [...items, { ...item, qty }],
             restaurantId: item.restaurantId,
             restaurantName: item.restaurantName,
           });
@@ -214,17 +214,13 @@ export const useCartStore = create(
         get().saveToDB();
       },
 
-      // Computed
-      get itemCount() {
-        return get().items.reduce((sum, i) => sum + i.qty, 0);
-      },
-
-      get subtotal() {
-        return get().items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      // Called on logout: the saved copy stays in IndexedDB, the screen is emptied.
+      resetForGuest() {
+        set({ items: [], restaurantId: null, restaurantName: '', promoCode: null, cartKey: 'guest' });
       },
     }),
     {
-      name: 'fp-cart',
+      name: 'zr-cart',
       storage: createJSONStorage(() => localStorage),
     }
   )

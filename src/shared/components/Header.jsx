@@ -7,6 +7,8 @@ import {
 import { useAuthStore } from '../../features/auth/store/useAuthStore';
 import { useCartStore } from '../../features/cart/store/useCartStore';
 import { useLocationStore } from '../store/useLocationStore';
+import { Logo } from './Logo';
+import { usePantryStore } from '../../features/pantry/usePantryStore';
 import { ThemeToggle } from './ThemeToggle';
 import { AddressModal } from '../../features/address/AddressModal';
 
@@ -35,6 +37,8 @@ export function Header({ onCartOpen }) {
 
   function handleLogout() {
     logout();
+    useCartStore.getState().resetForGuest();
+    usePantryStore.getState().clearCart();
     setUserMenuOpen(false);
     navigate('/');
   }
@@ -55,17 +59,12 @@ export function Header({ onCartOpen }) {
 
             {/* ── Logo ──────────────────────────────────────────────────── */}
             <Link to="/" id="header-logo" className="flex items-center gap-2 shrink-0">
-              <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-lg font-black text-white"
-                style={{ backgroundColor: 'var(--color-brand)' }}
-              >
-                🐼
-              </div>
+              <Logo />
               <span
                 className="hidden sm:block text-lg font-black tracking-tight"
                 style={{ color: 'var(--color-brand)' }}
               >
-                foodpanda
+                Zestrun
               </span>
             </Link>
 
@@ -107,7 +106,7 @@ export function Header({ onCartOpen }) {
                   }}
                   onFocus={e => {
                     e.target.style.borderColor = 'var(--color-brand)';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(215,15,100,0.12)';
+                    e.target.style.boxShadow = '0 0 0 3px rgba(15,118,110,0.18)';
                   }}
                   onBlur={e => {
                     e.target.style.borderColor = 'var(--color-border)';
@@ -309,7 +308,8 @@ export function Header({ onCartOpen }) {
             <nav className="flex items-center gap-6 h-12 overflow-x-auto scrollbar-hide">
               <TabLink to="/" label="Delivery" isActive={location.pathname === '/'} />
               <TabLink to="/pickup" label="Pickup" isActive={location.pathname === '/pickup'} />
-              <TabLink to="/pandamart" label="pandamart" isActive={location.pathname === '/pandamart'} />
+              <TabLink to="/pantry" label="Pantry" isActive={location.pathname === '/pantry'} />
+              {user && <TabLink to="/orders" label="Orders" isActive={location.pathname.startsWith('/order')} />}
               <TabLink to="/shops" label="Shops" isActive={location.pathname === '/shops'} />
             </nav>
           </div>

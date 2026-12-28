@@ -1,47 +1,40 @@
-# 🐼 foodpanda Clone — Internal Skills Demonstration
+# Zestrun
 
-A frontend-only clone of foodpanda.pk built using React, Tailwind CSS (v4), Zustand, TanStack Query, and Dexie.js (IndexedDB). This project serves as an internal, unpublished skills demonstration, matching the real site's styling, interactions, and responsive layouts across desktop and mobile.
+A food delivery demo built with React, Vite and IndexedDB. It runs entirely in the browser: there is no server, no real payment and no real business. Every restaurant, shop, product, person and price is made up, and the artwork is generated SVG.
 
----
+## Features
 
-## 🚀 Tech Stack & Core Libraries
+- Browse restaurants by city with search, cuisine, rating, price and offer filters
+- Menu with portions and extras, one-restaurant cart, promo codes, delivery fee and minimum order per restaurant
+- Checkout with cash or a mock card form (card details are validated and never stored)
+- Live order tracking: a timed status timeline, rider on an illustrated route, ETA and cancellation
+- Pantry (grocery) basket, shop directory, favourites, reviews, order history, dark mode
+- Admin panel for restaurants, menu items, promo codes, orders and users
 
-- **Framework**: React 19 (JSX) + Vite 8
-- **Styling**: Tailwind CSS v4 (using `@tailwindcss/vite` configuration) + custom CSS custom properties (in `index.css`)
-- **Global Client State**: Zustand (stores for `cart`, `favorites`, `location`, `auth`)
-- **Persistence Layer**: Dexie.js (IndexedDB) for mocking a local database backend (users, restaurants, menu items, orders, reviews, and promo codes)
-- **Data Fetching/Caching**: TanStack Query (React Query v5) for simulated API query and mutation lifecycles
-- **Theme/Dark Mode**: React Context API for lightweight theme state
+## Demo accounts
 
----
+| Role | Email | Password |
+|---|---|---|
+| Customer | diner@zestrun.demo | demo123 |
+| Admin | admin@zestrun.demo | admin123 |
 
-## 🧪 Demo Credentials
+Promo codes: `ZEST20`, `SAVE100`, `BIGORDER`.
 
-To test both customer and admin experiences, use the following preset accounts:
+## Run
 
-### 👤 Customer Account
-- **Email**: `ahmed@example.com`
-- **Password**: `test123`
+```bash
+npm ci
+npm run dev      # development
+npm test         # unit tests (pricing, tracking, password hashing)
+npm run lint
+npm run build
+```
 
-### 🛡️ Admin Account
-- **Email**: `admin@foodpanda.demo`
-- **Password**: `admin123`
-*Unlocks the fully featured `/admin` dashboard panel (managing orders, menu items, restaurants, promos, and users).*
+## Limits
 
----
+- Data lives in your browser. "Reset Demo Data" in the footer restores it.
+- Login and the admin guard are client-side only, with a fast hash for demo passwords. Do not use this pattern for real accounts.
+- Tracking is simulated from the order time: an order is delivered in under a minute. The route is an illustration, not a map.
+- Tests cover the pure logic, not the UI.
 
-## 📦 Verified Features & Architecture
-
-1. **AddressModal**: City selector, simulated GPS "Locate Me" button, and clickable popular locations list.
-2. **FiltersSidebar**: Multi-cuisine checkbox checklist, sorting options (Recommended, Top Rated, Fastest, Lowest Delivery, Lowest Min. Order, and Distance), rating filter, price ranges, and special offers toggle.
-3. **Cart Drawer**: Sidebar item listing, quantity adjusters, clear cart button, and live checkout CTA.
-4. **Promo Codes**: Local code validation against IndexedDB supporting percent/flat discounts, minimum order constraints, and expiration checks:
-   - `PANDA20` — 20% Discount (No minimum)
-   - `SAVE100` — ₨100 Flat Discount (Min. order ₨500)
-   - `BIGORDER` — ₨200 Flat Discount (Min. order ₨2,000)
-   - `EXPIRED50` — Expired code testing
-5. **Admin Route Guards**: Deliberate path restriction that blocks non-admin users from opening `/admin` paths.
-6. **Payment Flow & Error Path**: Supports Card and Cash-on-Delivery options, with explicit validation (submitting with empty card info triggers errors).
-7. **Cascade Deletes**: Restricts deleting restaurants with active orders. Non-ordered restaurants will cascade-delete their menu items, reviews, and favorites.
-8. **Dark Mode Contrast**: Native dark mode classes in `index.css` crafted to sustain contrast compliance (WCAG AA).
-9. **Reset Demo Data**: Easily reset all database state back to defaults using the "Reset Demo Data" button in the footer.
+`vercel.json` rewrites all paths to `index.html` so deep links survive a refresh.

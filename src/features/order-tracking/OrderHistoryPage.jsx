@@ -1,8 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardList, ChevronRight, Clock } from 'lucide-react';
 import { fetchOrdersByUser, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
 import { useAuthStore } from '../auth/store/useAuthStore';
+import { liveState } from './tracking';
+import { useNow } from './useLiveOrders';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
@@ -19,6 +21,8 @@ const STATUS_COLORS = {
 
 export function OrderHistoryPage() {
   const { user } = useAuthStore();
+  const now = useNow();
+  const navigate = useNavigate();
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['orders', user?.id],
@@ -56,15 +60,16 @@ export function OrderHistoryPage() {
             <p className="text-sm mt-1 mb-5" style={{ color: 'var(--color-text-secondary)' }}>
               Your order history will appear here.
             </p>
-            <Button onClick={() => window.location.href = '/'}>
+            <Button onClick={() => navigate('/')}>
               Browse Restaurants
             </Button>
           </div>
         ) : (
           <div className="space-y-4">
             {orders.map(order => {
-              const statusStyle = STATUS_COLORS[order.status] || STATUS_COLORS.placed;
-              const stepIdx = getStatusIndex(order.status);
+              const { status } = liveState(order, now);
+              const statusStyle = STATUS_COLORS[status] || STATUS_COLORS.placed;
+              const stepIdx = getStatusIndex(status);
               const currentStep = ORDER_STATUS_STEPS[stepIdx];
 
               return (
@@ -92,7 +97,7 @@ export function OrderHistoryPage() {
                         className="px-2.5 py-1 rounded-full text-xs font-semibold"
                         style={{ backgroundColor: statusStyle.bg, color: statusStyle.text }}
                       >
-                        {currentStep?.icon} {currentStep?.label || order.status}
+                        {currentStep?.icon} {currentStep?.label || status}
                       </span>
                       <ChevronRight className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
                     </div>

@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { X, Minus, Plus, Trash2, ShoppingCart, ChevronRight, Tag } from 'lucide-react';
 import { useCartStore } from './store/useCartStore';
 import { useAuthStore } from '../auth/store/useAuthStore';
+import { cartTotals } from '../../shared/utils/pricing';
+import { useRestaurant } from './useRestaurant';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { Button } from '../../shared/components/Button';
 import { validatePromoCode } from '../order-tracking/orderService';
 import toast from 'react-hot-toast';
-
-const DELIVERY_FEE_PLACEHOLDER = 49;
 
 export function CartDrawer({ isOpen, onClose }) {
   const drawerRef = useRef(null);
@@ -22,14 +22,9 @@ export function CartDrawer({ isOpen, onClose }) {
   const [promoInput, setPromoInput] = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
 
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const discount = promoCode
-    ? promoCode.discountType === 'flat'
-      ? Math.min(promoCode.value, subtotal)
-      : Math.round((subtotal * promoCode.value) / 100)
-    : 0;
-  const deliveryFee = items.length > 0 ? DELIVERY_FEE_PLACEHOLDER : 0;
-  const total = Math.max(0, subtotal - discount + deliveryFee);
+  const restaurant = useRestaurant(useCartStore(s => s.restaurantId));
+  const { subtotal, discount, deliveryFee, total } = cartTotals(items, promoCode, restaurant?.deliveryFee ?? 0);
+  const shortBy = restaurant ? Math.max(0, restaurant.minOrder - subtotal) : 0;
 
   // Lock body scroll when open
   useEffect(() => {
@@ -191,7 +186,7 @@ export function CartDrawer({ isOpen, onClose }) {
               >
                 <div className="flex items-center gap-1.5 font-semibold">
                   <Tag className="w-3.5 h-3.5" />
-                  <span>{promoCode.code} applied ({promoCode.description})</span>
+                  <span>{promoCode.code} {discount > 0 ? 'applied' : 'needs a bigger order'} ({promoCode.description})</span>
                 </div>
                 <button onClick={removePromoCode} className="hover:opacity-75 transition-opacity">
                   <X className="w-3.5 h-3.5" />
@@ -232,6 +227,10 @@ export function CartDrawer({ isOpen, onClose }) {
               </div>
             </div>
 
+            {shortBy > 0 && (
+              <p className="text-xs font-semibold" style={{ color: 'var(--color-error)' }}>Add {formatCurrency(shortBy)} more to reach the minimum order.</p>
+            )}
+
             {/* Checkout or go to restaurant */}
             <Button
               id="cart-checkout-btn"
@@ -239,6 +238,7 @@ export function CartDrawer({ isOpen, onClose }) {
               variant="primary"
               size="lg"
               className="w-full"
+              disabled={shortBy > 0}
             >
               {user ? 'Proceed to Checkout' : 'Login to Checkout'}
               <ChevronRight className="w-4 h-4" />

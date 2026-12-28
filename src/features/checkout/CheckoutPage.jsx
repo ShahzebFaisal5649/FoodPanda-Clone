@@ -8,6 +8,8 @@ import { useCartStore } from '../cart/store/useCartStore';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
 import { createOrder, validatePromoCode } from '../order-tracking/orderService';
+import { cartTotals } from '../../shared/utils/pricing';
+import { useRestaurant } from '../cart/useRestaurant';
 import { Button } from '../../shared/components/Button';
 import { Input } from '../../shared/components/Input';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
@@ -37,14 +39,12 @@ export function CheckoutPage() {
   const [paymentErrors, setPaymentErrors] = useState({});
   const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'cod'
 
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const deliveryFee = deliveryType === 'pickup' ? 0 : 49;
-  const discount = promoCode
-    ? promoCode.discountType === 'flat'
-      ? Math.min(promoCode.value, subtotal)
-      : Math.round((subtotal * promoCode.value) / 100)
-    : 0;
-  const total = subtotal - discount + deliveryFee;
+  const restaurant = useRestaurant(restaurantId);
+  const { subtotal, discount, deliveryFee, total } = cartTotals(items, promoCode, restaurant?.deliveryFee ?? 0, deliveryType === 'pickup');
+  const blocker = !restaurant ? 'Loading restaurant'
+    : !restaurant.isOpen ? `${restaurant.name} is closed right now`
+    : subtotal < restaurant.minOrder ? `Minimum order is ${formatCurrency(restaurant.minOrder)}`
+    : null;
 
   const { mutate: applyPromo, isPending: applyingPromo } = useMutation({
     mutationFn: () => validatePromoCode(promoInput, subtotal),
@@ -79,7 +79,7 @@ export function CheckoutPage() {
         status: 'placed',
         deliveryType,
         address: deliveryType === 'delivery' ? deliveryAddress : restaurantName,
-        promoCode: promoCode?.code || null,
+        promoCode: discount > 0 ? promoCode.code : null,
       });
     },
     onSuccess: (orderId) => {
@@ -104,6 +104,7 @@ export function CheckoutPage() {
 
   function handlePlaceOrder() {
     if (items.length === 0) { toast.error('Your cart is empty'); return; }
+    if (blocker) { toast.error(blocker); return; }
     if (deliveryType === 'delivery' && !deliveryAddress.trim()) {
       toast.error('Please enter a delivery address'); return;
     }
@@ -134,7 +135,7 @@ export function CheckoutPage() {
             <Section title="Delivery Method">
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { key: 'delivery', icon: Bike, label: 'Delivery', sub: `+${formatCurrency(49)} fee` },
+                  { key: 'delivery', icon: Bike, label: 'Delivery', sub: `+${formatCurrency(restaurant?.deliveryFee ?? 0)} fee` },
                   { key: 'pickup', icon: Store, label: 'Pickup', sub: 'Free — collect yourself' },
                 ].map(({ key, icon: Icon, label, sub }) => (
                   <button
@@ -215,7 +216,7 @@ export function CheckoutPage() {
                     label="Cardholder Name"
                     value={cardName}
                     onChange={e => { setCardName(e.target.value); setPaymentErrors(p => ({ ...p, cardName: '' })); }}
-                    placeholder="Ahmed Khan"
+                    placeholder="Ayesha Demo"
                     error={paymentErrors.cardName}
                   />
                   <div className="grid grid-cols-2 gap-3">
@@ -265,7 +266,7 @@ export function CheckoutPage() {
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4" style={{ color: 'var(--color-success)' }} />
                     <span className="text-sm font-semibold" style={{ color: 'var(--color-success)' }}>
-                      {promoCode.code} — {promoCode.description}
+                      {promoCode.code}: {promoCode.description}{discount === 0 && ' (order too small)'}
                     </span>
                   </div>
                   <button onClick={removePromoCode} style={{ color: 'var(--color-text-muted)' }}>
@@ -301,7 +302,7 @@ export function CheckoutPage() {
                     <p className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{promoError}</p>
                   )}
                   <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                    Try: PANDA20 • SAVE100 • BIGORDER
+                    Demo codes: ZEST20, SAVE100, BIGORDER
                   </p>
                 </div>
               )}
@@ -363,8 +364,10 @@ export function CheckoutPage() {
                 </div>
               </div>
 
+              {blocker && restaurant && <p className="text-xs font-semibold mt-3" style={{ color: 'var(--color-error)' }}>{blocker}</p>}
               <Button
                 id="place-order-btn"
+                disabled={!!blocker}
                 onClick={handlePlaceOrder}
                 loading={placingOrder}
                 variant="primary"

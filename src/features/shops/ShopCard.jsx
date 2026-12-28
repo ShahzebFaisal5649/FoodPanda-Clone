@@ -25,7 +25,11 @@ export function ShopCard({ shop }) {
 
   return (
     <div
-      className="group relative rounded-2xl overflow-hidden border transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(`/shops/${shop.id}`)}
+      onKeyDown={(e) => e.key === 'Enter' && navigate(`/shops/${shop.id}`)}
+      className="cursor-pointer group relative rounded-2xl overflow-hidden border transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
       style={{
         backgroundColor: 'var(--color-surface)',
         borderColor: 'var(--color-border)',
@@ -51,7 +55,7 @@ export function ShopCard({ shop }) {
         {/* Special Offer badge */}
         {shop.hasOffers && (
           <span
-            className="absolute top-2.5 left-18 px-2.5 py-0.5 rounded-lg text-[10px] font-black text-white"
+            className="absolute top-2.5 left-28 px-2.5 py-0.5 rounded-lg text-[10px] font-black text-white"
             style={{ backgroundColor: 'var(--color-brand)' }}
           >
             OFFERS
@@ -61,6 +65,7 @@ export function ShopCard({ shop }) {
         {/* Favorite heart icon */}
         <button
           onClick={handleFavorite}
+          type="button"
           aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
           className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110"
           style={{ backgroundColor: 'rgba(0,0,0,0.45)' }}
@@ -68,8 +73,8 @@ export function ShopCard({ shop }) {
           <Heart
             className="w-4 h-4"
             style={{
-              color: isFav ? '#ff4d8f' : '#fff',
-              fill: isFav ? '#ff4d8f' : 'none',
+              color: isFav ? '#fb7185' : '#fff',
+              fill: isFav ? '#fb7185' : 'none',
             }}
           />
         </button>

@@ -5,6 +5,7 @@ import { RestaurantCard } from './RestaurantCard';
 import { RestaurantCardSkeleton } from './RestaurantCardSkeleton';
 import { FiltersSidebar } from './FiltersSidebar';
 import { ScrollableRow } from '../../shared/components/ScrollableRow';
+import { useLocationStore } from '../../shared/store/useLocationStore';
 import { SlidersHorizontal } from 'lucide-react';
 
 export function PickupPage() {
@@ -15,7 +16,9 @@ export function PickupPage() {
   const [priceRanges, setPriceRanges] = useState([]);
   const [hasOffers, setHasOffers] = useState(false);
 
+  const city = useLocationStore((s) => s.city);
   const filters = {
+    city,
     sortBy,
     cuisines: selectedCuisines.length ? selectedCuisines : undefined,
     minRating: minRating || undefined,
@@ -40,7 +43,7 @@ export function PickupPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div
         className="rounded-2xl overflow-hidden mb-6 relative"
-        style={{ background: 'linear-gradient(90deg,#ffd1e6,#ffc0d9)', padding: '24px' }}
+        style={{ background: 'var(--color-brand-light)', padding: '24px' }}
       >
         <h2 className="text-2xl font-extrabold" style={{ color: 'var(--color-text-primary)' }}>Your daily deals</h2>
         <p className="mt-1" style={{ color: 'var(--color-text-secondary)' }}>Order ahead and skip the line</p>

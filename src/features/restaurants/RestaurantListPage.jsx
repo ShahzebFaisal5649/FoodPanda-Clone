@@ -12,12 +12,17 @@ import { useAuthStore } from '../auth/store/useAuthStore';
 import { useFavoritesStore } from '../favorites/store/useFavoritesStore';
 import { SlidersHorizontal } from 'lucide-react';
 
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
 export function RestaurantListPage() {
   const { city: locationCity } = useLocationStore();
   const [searchParams] = useSearchParams();
   // The header search box navigates to /?q=..., so we read it here to actually apply it.
   const [search, setSearch] = useState(searchParams.get('q') || '');
-  const [selectedCity] = useState(locationCity || 'Islamabad');
+  const selectedCity = locationCity || 'Islamabad';
   const [sortBy, setSortBy] = useState('default');
   const [selectedCuisines, setSelectedCuisines] = useState([]);
   const [minRating, setMinRating] = useState('');
@@ -31,8 +36,7 @@ export function RestaurantListPage() {
 
   // Keep the search box in sync if the header search is used again after landing on this page.
   useEffect(() => {
-    const q = searchParams.get('q');
-    if (q !== null) setSearch(q);
+    setSearch(searchParams.get('q') || '');
   }, [searchParams]);
 
   const filters = {
@@ -68,9 +72,9 @@ export function RestaurantListPage() {
       {/* Greeting / promo banner — full width, sits above the Filters + grid row */}
       <div
         className="rounded-2xl overflow-hidden mb-6 relative"
-        style={{ background: 'linear-gradient(90deg,#ff2f7a,#ff7ab6)', padding: '28px' }}
+        style={{ background: 'linear-gradient(110deg,#134e4a,#0f766e 55%,#b45309)', padding: '28px' }}
       >
-        <h2 className="text-3xl font-extrabold text-white">Good Evening{user ? `, ${user.name.split(' ')[0]}` : ''}</h2>
+        <h2 className="text-3xl font-extrabold text-white">{greeting()}{user ? `, ${user.name.split(' ')[0]}` : ''}</h2>
         <p className="text-white/90 mt-1">What are you craving today?</p>
         <div className="mt-4">
           <ScrollableRow>

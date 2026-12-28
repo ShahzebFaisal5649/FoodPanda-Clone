@@ -13,7 +13,7 @@ export const useLocationStore = create(
       },
     }),
     {
-      name: 'fp-location',
+      name: 'zr-location',
       storage: createJSONStorage(() => localStorage),
     }
   )

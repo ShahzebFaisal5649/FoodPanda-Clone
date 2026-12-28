@@ -1,3 +1,4 @@
+import { liveState } from '../order-tracking/tracking';
 import { useQuery } from '@tanstack/react-query';
 import { UtensilsCrossed, ShoppingBag, Users, Star, TrendingUp, DollarSign } from 'lucide-react';
 import { db } from '../../shared/services/db';
@@ -7,7 +8,7 @@ import { formatDateTime } from '../../shared/utils/formatTime';
 async function fetchDashboardStats() {
   const [restaurants, orders, users, reviews] = await Promise.all([
     db.restaurants.count(),
-    db.orders.toArray(),
+    db.orders.toArray().then((list) => list.map((o) => ({ ...o, status: liveState(o).status }))),
     db.users.count(),
     db.reviews.count(),
   ]);
@@ -24,7 +25,7 @@ const STATUS_COLORS = {
   placed: '#3B82F6',
   preparing: '#F59E0B',
   picked_up: '#10B981',
-  on_the_way: '#D70F64',
+  on_the_way: '#0F766E',
   delivered: '#22C55E',
   cancelled: '#EF4444',
 };
@@ -36,7 +37,7 @@ export function AdminDashboard() {
   });
 
   const stats = [
-    { label: 'Restaurants', value: data?.restaurants ?? '—', icon: UtensilsCrossed, color: '#D70F64' },
+    { label: 'Restaurants', value: data?.restaurants ?? '—', icon: UtensilsCrossed, color: '#0F766E' },
     { label: 'Total Orders', value: data?.orders ?? '—', icon: ShoppingBag, color: '#3B82F6' },
     { label: 'Users', value: data?.users ?? '—', icon: Users, color: '#10B981' },
     { label: 'Reviews', value: data?.reviews ?? '—', icon: Star, color: '#F59E0B' },

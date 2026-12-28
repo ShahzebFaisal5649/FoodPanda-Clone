@@ -7,6 +7,7 @@ import { useAuthStore } from './store/useAuthStore';
 import { useCartStore } from '../cart/store/useCartStore';
 import { Input } from '../../shared/components/Input';
 import { Button } from '../../shared/components/Button';
+import { Logo } from '../../shared/components/Logo';
 import toast from 'react-hot-toast';
 
 export function LoginPage() {
@@ -50,11 +51,11 @@ export function LoginPage() {
 
   function fillDemo(isAdmin) {
     if (isAdmin) {
-      setEmail('admin@foodpanda.demo');
+      setEmail('admin@zestrun.demo');
       setPassword('admin123');
     } else {
-      setEmail('ahmed@example.com');
-      setPassword('test123');
+      setEmail('diner@zestrun.demo');
+      setPassword('demo123');
     }
   }
 
@@ -76,11 +77,11 @@ export function LoginPage() {
           {/* Top brand strip */}
           <div
             className="px-8 py-6 text-center"
-            style={{ background: 'linear-gradient(135deg, var(--color-brand) 0%, #a01050 100%)' }}
+            style={{ background: 'linear-gradient(135deg, var(--color-brand) 0%, #134e4a 100%)' }}
           >
-            <div className="text-4xl mb-2">🐼</div>
+            <div className="flex justify-center mb-3"><Logo size={48} /></div>
             <h1 className="text-xl font-black text-white">Welcome back!</h1>
-            <p className="text-sm text-white opacity-80 mt-1">Sign in to your foodpanda account</p>
+            <p className="text-sm text-white opacity-80 mt-1">Sign in to your Zestrun account</p>
           </div>
 
           <div className="px-8 py-6">

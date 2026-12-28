@@ -25,7 +25,7 @@ export function RestaurantCard({ restaurant, mode }) {
     toast(added ? `❤️ Added to favorites` : `Removed from favorites`, { duration: 2000 });
   }
 
-  const priceRangeLabel = ['', '₨', '₨₨', '₨₨₨'][restaurant.priceRange] || '₨₨';
+  const priceRangeLabel = ['', '$', '$$', '$$$'][restaurant.priceRange] || '$$';
 
   return (
     <Link
@@ -45,10 +45,6 @@ export function RestaurantCard({ restaurant, mode }) {
           alt={restaurant.name}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
-          onError={e => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = `https://placehold.co/600x450/FFF0F6/D70F64?text=${encodeURIComponent(restaurant.name)}`;
-          }}
         />
 
         {/* Overlay badges */}
@@ -82,8 +78,8 @@ export function RestaurantCard({ restaurant, mode }) {
           <Heart
             className="w-4 h-4"
             style={{
-              color: isFav ? '#ff4d8f' : '#fff',
-              fill: isFav ? '#ff4d8f' : 'none',
+              color: isFav ? '#fb7185' : '#fff',
+              fill: isFav ? '#fb7185' : 'none',
             }}
           />
         </button>
@@ -118,7 +114,7 @@ export function RestaurantCard({ restaurant, mode }) {
           <span className="flex items-center gap-1">
             <Star className="w-4 h-4" style={{ color: 'var(--color-rating)', fill: 'var(--color-rating)' }} />
             <span className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-              {restaurant.rating.toFixed(1)}
+              {Number(restaurant.rating).toFixed(1)}
             </span>
             <span className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
               ({restaurant.reviewCount})

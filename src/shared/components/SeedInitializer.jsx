@@ -1,10 +1,19 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { seedIfNeeded } from '../services/db';
+import { LoadingSpinner } from './LoadingSpinner';
 
-export function SeedInitializer() {
+/** Renders the app only once the local database has its demo data. */
+export function SeedInitializer({ children }) {
+  const [state, setState] = useState('loading');
+
   useEffect(() => {
-    seedIfNeeded().catch(console.error);
+    seedIfNeeded().then(() => setState('ready'), (err) => { console.error(err); setState('error'); });
   }, []);
 
-  return null;
+  if (state === 'ready') return children;
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 text-center">
+      {state === 'loading' ? <LoadingSpinner size="lg" /> : <p>This demo needs browser storage (IndexedDB). Enable it and reload.</p>}
+    </div>
+  );
 }

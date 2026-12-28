@@ -9,7 +9,7 @@ export const useAuthStore = create(
       logout: () => set({ user: null }),
     }),
     {
-      name: 'fp-auth',
+      name: 'zr-auth',
       storage: createJSONStorage(() => sessionStorage),
     }
   )

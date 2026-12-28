@@ -42,8 +42,8 @@ const OrderHistoryPage = lazy(() =>
 const PickupPage = lazy(() =>
   import('./features/restaurants/PickupPage').then(m => ({ default: m.PickupPage }))
 );
-const PandamartPage = lazy(() =>
-  import('./features/pandamart/PandamartPage').then(m => ({ default: m.PandamartPage }))
+const PantryPage = lazy(() =>
+  import('./features/pantry/PantryPage').then(m => ({ default: m.PantryPage }))
 );
 const ShopsPage = lazy(() =>
   import('./features/shops/ShopsPage').then(m => ({ default: m.ShopsPage }))
@@ -89,9 +89,9 @@ function App() {
       <QueryProvider>
         <ThemeProvider>
           <BrowserRouter>
-            <SeedInitializer />
+            <SeedInitializer>
             <Toaster
-              position="top-right"
+              position="bottom-center"
               toastOptions={{
                 duration: 3500,
                 style: {
@@ -101,7 +101,7 @@ function App() {
                   padding: '12px 16px',
                 },
                 success: {
-                  iconTheme: { primary: '#D70F64', secondary: '#fff' },
+                  iconTheme: { primary: '#0F766E', secondary: '#fff' },
                 },
               }}
             />
@@ -111,7 +111,7 @@ function App() {
                 <Route element={<MainLayout />}>
                   <Route path="/" element={<RestaurantListPage />} />
                   <Route path="/pickup" element={<PickupPage />} />
-                  <Route path="/pandamart" element={<PandamartPage />} />
+                  <Route path="/pantry" element={<PantryPage />} />
                   <Route path="/shops" element={<ShopsPage />} />
                   <Route path="/shops/:id" element={<ShopDetailPage />} />
                   <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
@@ -155,6 +155,7 @@ function App() {
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
+            </SeedInitializer>
           </BrowserRouter>
         </ThemeProvider>
       </QueryProvider>

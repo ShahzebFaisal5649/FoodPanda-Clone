@@ -6,7 +6,7 @@ export function NotFoundPage() {
       className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center px-6 text-center"
       style={{ backgroundColor: 'var(--color-bg-primary)' }}
     >
-      <div className="text-8xl mb-6">🐼</div>
+      <div className="text-8xl mb-6">🧭</div>
       <h1 className="text-5xl font-black mb-3" style={{ color: 'var(--color-brand)' }}>404</h1>
       <p className="text-xl font-bold mb-2" style={{ color: 'var(--color-text-primary)' }}>
         Page not found

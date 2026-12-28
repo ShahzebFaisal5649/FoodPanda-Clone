@@ -1,6 +1,9 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { liveState } from './tracking';
+import { useNow } from './useLiveOrders';
+import { useAuthStore } from '../auth/store/useAuthStore';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle, Clock, ClipboardList, Home } from 'lucide-react';
+import { CheckCircle, ClipboardList, Bike } from 'lucide-react';
 import { fetchOrderById, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
@@ -10,9 +13,12 @@ import { Button } from '../../shared/components/Button';
 export function OrderConfirmationPage() {
   const { id } = useParams();
 
+  const { user } = useAuthStore();
+  const navigate = useNavigate();
+  const now = useNow();
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', id],
-    queryFn: () => fetchOrderById(id),
+    queryFn: () => fetchOrderById(id).then((o) => o ?? null),
   });
 
   if (isLoading) {
@@ -23,7 +29,7 @@ export function OrderConfirmationPage() {
     );
   }
 
-  if (!order) {
+  if (!order || (order.userId !== user.id && !user.isAdmin)) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center gap-3">
         <p style={{ color: 'var(--color-text-primary)' }}>Order not found.</p>
@@ -32,7 +38,7 @@ export function OrderConfirmationPage() {
     );
   }
 
-  const statusIdx = getStatusIndex(order.status);
+  const statusIdx = getStatusIndex(liveState(order, now).status);
 
   return (
     <div
@@ -168,7 +174,7 @@ export function OrderConfirmationPage() {
           <Button
             variant="secondary"
             className="flex-1"
-            onClick={() => window.location.href = '/orders'}
+            onClick={() => navigate('/orders')}
           >
             <ClipboardList className="w-4 h-4" />
             My Orders
@@ -176,10 +182,10 @@ export function OrderConfirmationPage() {
           <Button
             variant="primary"
             className="flex-1"
-            onClick={() => window.location.href = '/'}
+            onClick={() => navigate(`/order-tracking/${order.id}`)}
           >
-            <Home className="w-4 h-4" />
-            Home
+            <Bike className="w-4 h-4" />
+            Track live
           </Button>
         </div>
       </div>

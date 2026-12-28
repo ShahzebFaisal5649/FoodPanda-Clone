@@ -21,13 +21,13 @@ export function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen flex" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
+    <div className="min-h-screen flex flex-col md:flex-row" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
       {/* Sidebar */}
-      <aside className="w-64 min-h-screen flex flex-col" style={{ backgroundColor: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}>
+      <aside className="w-full md:w-64 md:min-h-screen flex flex-col shrink-0" style={{ backgroundColor: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}>
         <div className="p-6 border-b" style={{ borderColor: 'var(--color-border)' }}>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm" style={{ backgroundColor: 'var(--color-brand)' }}>
-              🐼
+              Z
             </div>
             <div>
               <p className="font-bold text-sm" style={{ color: 'var(--color-text-primary)' }}>Admin Panel</p>
@@ -35,7 +35,7 @@ export function AdminLayout() {
             </div>
           </div>
         </div>
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 p-2 md:p-4 flex md:block gap-1 md:space-y-1 overflow-x-auto">
           {navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -71,7 +71,7 @@ export function AdminLayout() {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 p-8 overflow-auto">
+      <main className="min-w-0 flex-1 p-8 overflow-auto">
         <Outlet />
       </main>
     </div>

@@ -5,7 +5,9 @@ import { Search, ShoppingBag, Plus, Minus, Tag, ArrowRight } from 'lucide-react'
 import { db } from '../../shared/services/db';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
-import { usePandamartStore } from './store/usePandamartStore';
+import { usePantryStore } from './usePantryStore';
+import { pantryTotals } from '../../shared/utils/pricing';
+import { MART, PANTRY_ORDER_ID } from '../../shared/brand';
 import { createOrder } from '../order-tracking/orderService';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { Modal } from '../../shared/components/Modal';
@@ -22,7 +24,7 @@ const SIDEBAR_CATEGORIES = [
   { id: 'household', name: 'Household', emoji: '🧹' }
 ];
 
-export function PandamartPage() {
+export function PantryPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
@@ -37,18 +39,15 @@ export function PandamartPage() {
   const [paymentMethod, setPaymentMethod] = useState('cod'); // 'cod' | 'card'
 
   // Cart Store hooks
-  const cartItems = usePandamartStore(s => s.items);
-  const addItem = usePandamartStore(s => s.addItem);
-  const removeItem = usePandamartStore(s => s.removeItem);
-  const clearCart = usePandamartStore(s => s.clearCart);
-  const subtotal = usePandamartStore(s => s.subtotal);
-  const deliveryFee = usePandamartStore(s => s.deliveryFee);
-  const tax = usePandamartStore(s => s.tax);
-  const total = usePandamartStore(s => s.total);
+  const cartItems = usePantryStore(s => s.items);
+  const addItem = usePantryStore(s => s.addItem);
+  const removeItem = usePantryStore(s => s.removeItem);
+  const clearCart = usePantryStore(s => s.clearCart);
+  const { subtotal, deliveryFee, tax, total } = pantryTotals(cartItems);
 
   // Query grocery products
   const { data: products = [], isLoading } = useQuery({
-    queryKey: ['pandamart-products'],
+    queryKey: ['pantry-products'],
     queryFn: () => db.products.toArray(),
   });
 
@@ -79,7 +78,7 @@ export function PandamartPage() {
   // Dev-only debug logging for filters
   useEffect(() => {
     if (import.meta.env && import.meta.env.DEV) {
-      console.debug('[PandamartPage] Filters:', { activeCategory, searchQuery, matched: filteredProducts.length });
+      console.debug('[PantryPage] Filters:', { activeCategory, searchQuery, matched: filteredProducts.length });
     }
   }, [activeCategory, searchQuery, filteredProducts.length]);
 
@@ -88,8 +87,8 @@ export function PandamartPage() {
     mutationFn: () => {
       return createOrder({
         userId: user.id,
-        restaurantId: 99999, // Reserved ID for pandamart
-        restaurantName: 'pandamart',
+        restaurantId: PANTRY_ORDER_ID,
+        restaurantName: MART,
         items: cartItems.map(i => ({
           menuItemId: i.id,
           name: i.name,
@@ -111,7 +110,7 @@ export function PandamartPage() {
       clearCart();
       queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
       setCheckoutModalOpen(false);
-      toast.success('🎉 pandamart order placed successfully!');
+      toast.success('Pantry order placed');
       navigate(`/order-confirmation/${orderId}`);
     },
     onError: () => {
@@ -121,7 +120,7 @@ export function PandamartPage() {
 
   function handleCheckoutClick() {
     if (!user) {
-      navigate('/login?next=/pandamart');
+      navigate('/login?next=/pantry');
       return;
     }
     if (cartItems.length === 0) {
@@ -139,7 +138,7 @@ export function PandamartPage() {
         style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
       >
         <h2 className="text-base font-extrabold mb-4 px-3" style={{ color: 'var(--color-text-primary)' }}>
-          pandamart Catalog
+          {MART} aisles
         </h2>
         {SIDEBAR_CATEGORIES.map(c => {
           const isSel = activeCategory === c.id;
@@ -161,7 +160,7 @@ export function PandamartPage() {
       </aside>
 
       {/* ── Center Content ──────────────────────────────────────────────── */}
-      <main className="flex-1 p-6 space-y-8 overflow-y-auto max-w-4xl">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-6 space-y-8 max-w-4xl">
         {/* Search Bar */}
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
@@ -169,7 +168,7 @@ export function PandamartPage() {
             type="search"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search products (e.g. Milk, Coke, Soap)..."
+            placeholder="Search products (e.g. milk, juice, soap)..."
             className="w-full pl-12 pr-4 py-3 rounded-2xl focus:outline-none border-2 font-medium"
             style={{
               backgroundColor: 'var(--color-surface)',
@@ -190,7 +189,7 @@ export function PandamartPage() {
                 className="shrink-0 px-4 py-2 rounded-full text-xs font-bold border flex items-center gap-1.5 cursor-pointer transition-colors"
                 style={{
                   backgroundColor: isSel ? 'var(--color-brand)' : 'var(--color-surface)',
-                  color: isSel ? '#white' : 'var(--color-text-primary)',
+                  color: isSel ? '#fff' : 'var(--color-text-primary)',
                   borderColor: isSel ? 'var(--color-brand)' : 'var(--color-border)',
                 }}
               >
@@ -205,7 +204,7 @@ export function PandamartPage() {
           /* Skeletons */
           <div className="space-y-6">
             <h3 className="w-48 h-6 bg-neutral-200 dark:bg-neutral-800 rounded animate-pulse" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="p-4 bg-white dark:bg-neutral-800 rounded-2xl border space-y-3 h-48 animate-pulse" />
               ))}
@@ -262,7 +261,7 @@ export function PandamartPage() {
             {everydayEssentials.length > 0 && (
               <section className="space-y-4">
                 <h3 className="text-lg font-extrabold" style={{ color: 'var(--color-text-primary)' }}>Everyday Essentials</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                   {everydayEssentials.map(p => (
                     <ProductCardGrid key={p.id} product={p} />
                   ))}
@@ -282,18 +281,18 @@ export function PandamartPage() {
           <div className="flex items-center gap-2 mb-4 pb-3 border-b" style={{ borderColor: 'var(--color-border)' }}>
             <ShoppingBag className="w-5 h-5" style={{ color: 'var(--color-brand)' }} />
             <h3 className="font-extrabold text-base" style={{ color: 'var(--color-text-primary)' }}>
-              pandamart Cart
+              Pantry basket
             </h3>
             {cartItems.length > 0 && (
               <span className="text-xs px-2 py-0.5 rounded-full font-bold bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                {cartItems.length} items
+                {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}
               </span>
             )}
           </div>
 
           {cartItems.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-3">
-              <span className="text-4xl">🐼</span>
+              <span className="text-4xl">🧺</span>
               <p className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>Your cart is empty</p>
               <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>Add items from the store to checkout</p>
             </div>
@@ -363,7 +362,7 @@ export function PandamartPage() {
           style={{ backgroundColor: 'var(--color-brand)' }}
         >
           <div className="flex flex-col">
-            <span className="text-xs opacity-80">{cartItems.length} items</span>
+            <span className="text-xs opacity-80">{cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}</span>
             <span className="text-sm font-black">{formatCurrency(total)}</span>
           </div>
           <button
@@ -378,7 +377,7 @@ export function PandamartPage() {
 
       {/* ── Checkout Modal ──────────────────────────────────────────────── */}
       {checkoutModalOpen && (
-        <Modal isOpen={true} onClose={() => setCheckoutModalOpen(false)} title="pandamart Checkout" size="md">
+        <Modal isOpen={true} onClose={() => setCheckoutModalOpen(false)} title="Pantry checkout" size="md">
           <div className="p-5 space-y-5">
             <div>
               <p className="text-sm font-semibold mb-2" style={{ color: 'var(--color-text-primary)' }}>
@@ -474,9 +473,9 @@ export function PandamartPage() {
 
 /* ── Product Card Component for Scrollable Rows ────────────────────────── */
 function ProductCard({ product }) {
-  const qty = usePandamartStore(s => s.getProductQty(product.id));
-  const addItem = usePandamartStore(s => s.addItem);
-  const removeItem = usePandamartStore(s => s.removeItem);
+  const qty = usePantryStore(s => s.getProductQty(product.id));
+  const addItem = usePantryStore(s => s.addItem);
+  const removeItem = usePantryStore(s => s.removeItem);
 
   const discountPercent = product.originalPrice > product.price
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -553,9 +552,9 @@ function ProductCard({ product }) {
 
 /* ── Product Card Component for Normal Grid Rows ───────────────────────── */
 function ProductCardGrid({ product }) {
-  const qty = usePandamartStore(s => s.getProductQty(product.id));
-  const addItem = usePandamartStore(s => s.addItem);
-  const removeItem = usePandamartStore(s => s.removeItem);
+  const qty = usePantryStore(s => s.getProductQty(product.id));
+  const addItem = usePantryStore(s => s.addItem);
+  const removeItem = usePantryStore(s => s.removeItem);
 
   return (
     <div

@@ -1,7 +1,11 @@
 import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MapPin } from 'lucide-react';
-import { fetchOrderById, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
+import { fetchOrderById, updateOrderStatus, ORDER_STATUS_STEPS, getStatusIndex } from './orderService';
+import { liveState, canCancel } from './tracking';
+import { useNow } from './useLiveOrders';
+import { RouteMap } from './RouteMap';
+import { useAuthStore } from '../auth/store/useAuthStore';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
@@ -9,10 +13,14 @@ import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 export function OrderTrackingPage() {
   const { id } = useParams();
 
+  const { user } = useAuthStore();
+  const queryClient = useQueryClient();
+  const now = useNow();
+
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', id],
-    queryFn: () => fetchOrderById(id),
-    refetchInterval: 10000, // auto-refresh every 10s
+    queryFn: () => fetchOrderById(id).then((o) => o ?? null),
+    refetchInterval: 5000, // picks up admin changes
   });
 
   if (isLoading) {
@@ -23,7 +31,7 @@ export function OrderTrackingPage() {
     );
   }
 
-  if (!order) {
+  if (!order || (order.userId !== user.id && !user.isAdmin)) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center gap-3">
         <p style={{ color: 'var(--color-text-primary)' }}>Order not found.</p>
@@ -32,8 +40,20 @@ export function OrderTrackingPage() {
     );
   }
 
-  const statusIdx = getStatusIndex(order.status);
-  const currentStep = ORDER_STATUS_STEPS[statusIdx] || ORDER_STATUS_STEPS[0];
+  const live = liveState(order, now);
+  const statusIdx = getStatusIndex(live.status);
+  const cancelled = live.status === 'cancelled';
+  const currentStep = cancelled
+    ? { icon: '✖', label: 'Order cancelled', desc: 'Nothing will be delivered or charged.' }
+    : ORDER_STATUS_STEPS[statusIdx];
+  const pickup = order.deliveryType === 'pickup';
+
+  async function cancel() {
+    if (!window.confirm('Cancel this order?')) return;
+    await updateOrderStatus(order.id, 'cancelled');
+    queryClient.invalidateQueries({ queryKey: ['order', id] });
+    queryClient.invalidateQueries({ queryKey: ['orders'] });
+  }
 
   return (
     <div className="min-h-[calc(100vh-64px)]" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
@@ -64,7 +84,7 @@ export function OrderTrackingPage() {
         <div
           className="rounded-2xl p-6 flex items-center gap-5"
           style={{
-            background: 'linear-gradient(135deg, var(--color-brand) 0%, #a01050 100%)',
+            background: 'linear-gradient(135deg, var(--color-brand) 0%, #134e4a 100%)',
             color: '#fff',
           }}
         >
@@ -73,7 +93,18 @@ export function OrderTrackingPage() {
             <p className="font-bold text-lg">{currentStep.label}</p>
             <p className="text-sm opacity-85 mt-0.5">{currentStep.desc}</p>
           </div>
+          {!cancelled && live.etaSec > 0 && (
+            <p className="ml-auto text-right shrink-0"><span className="block text-2xl font-black tabular-nums">{live.etaSec}s</span><span className="text-xs opacity-80">demo ETA</span></p>
+          )}
         </div>
+
+        {!cancelled && !pickup && <RouteMap progress={live.ride} from={order.restaurantName} />}
+
+        {canCancel(order, now) && (
+          <button onClick={cancel} className="w-full py-2.5 rounded-xl text-sm font-bold cursor-pointer" style={{ border: '1.5px solid var(--color-error)', color: 'var(--color-error)' }}>
+            Cancel order
+          </button>
+        )}
 
         {/* Step tracker */}
         <div
@@ -103,7 +134,7 @@ export function OrderTrackingPage() {
                     className="relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-lg transition-all"
                     style={{
                       backgroundColor: done ? 'var(--color-brand)' : 'var(--color-bg-tertiary)',
-                      boxShadow: active ? '0 0 0 4px rgba(215,15,100,0.2)' : 'none',
+                      boxShadow: active ? '0 0 0 4px rgba(15,118,110,0.25)' : 'none',
                     }}
                   >
                     {step.icon}
@@ -141,7 +172,7 @@ export function OrderTrackingPage() {
             </div>
             <div>
               <p className="text-xs font-semibold mb-0.5 uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
-                {order.deliveryType === 'pickup' ? 'Pickup From' : 'Delivering to'}
+                {pickup ? 'Pickup From' : 'Delivering to'}
               </p>
               <p className="text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>{order.address}</p>
             </div>

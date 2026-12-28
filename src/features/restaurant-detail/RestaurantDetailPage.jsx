@@ -72,6 +72,7 @@ export function RestaurantDetailPage() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reviews', id] });
+      queryClient.invalidateQueries({ queryKey: ['restaurant', id] });
       setReviewText('');
       setReviewRating(5);
       toast.success('Review submitted!');
@@ -83,6 +84,7 @@ export function RestaurantDetailPage() {
     mutationFn: deleteReview,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reviews', id] });
+      queryClient.invalidateQueries({ queryKey: ['restaurant', id] });
       toast.success('Review deleted');
     },
   });
@@ -96,6 +98,7 @@ export function RestaurantDetailPage() {
   }
 
   function handleQuickAdd(item) {
+    if (!restaurant.isOpen) { toast.error('This restaurant is closed right now'); return; }
     if (item.variants.length === 0 && item.addons.length === 0) {
       const result = addItem({
         menuItemId: item.id,
@@ -149,9 +152,7 @@ export function RestaurantDetailPage() {
     );
   }
 
-  const avgRating = reviews.length > 0
-    ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-    : restaurant.rating.toFixed(1);
+  const avgRating = restaurant.rating.toFixed(1);
 
   return (
     <div style={{ backgroundColor: 'var(--color-bg-primary)' }}>
@@ -175,7 +176,7 @@ export function RestaurantDetailPage() {
         >
           <Heart
             className="w-4 h-4"
-            style={{ color: isFav ? '#ff4d8f' : '#fff', fill: isFav ? '#ff4d8f' : 'none' }}
+            style={{ color: isFav ? '#fb7185' : '#fff', fill: isFav ? '#fb7185' : 'none' }}
           />
         </button>
 
@@ -211,7 +212,7 @@ export function RestaurantDetailPage() {
 
               {/* Stats grid */}
               <div className="flex flex-wrap gap-x-5 gap-y-2">
-                <Stat icon={Star} iconColor="var(--color-rating)" label={`${avgRating} (${reviews.length || restaurant.reviewCount} reviews)`} />
+                <Stat icon={Star} iconColor="var(--color-rating)" label={`${avgRating} (${restaurant.reviewCount} reviews)`} />
                 <Stat icon={Clock} label={formatDeliveryTime(restaurant.deliveryTimeMins)} />
                 <Stat icon={Bike} label={restaurant.deliveryFee === 0 ? 'Free delivery' : `${formatCurrency(restaurant.deliveryFee)} delivery`} />
                 <Stat icon={MapPin} label={restaurant.address} />
@@ -318,7 +319,7 @@ export function RestaurantDetailPage() {
                               cartQty={getItemCartQty(item.id)}
                               isRestaurantOpen={restaurant.isOpen}
                               onAdd={() => handleQuickAdd(item)}
-                              onCustomize={() => setSelectedItem(item)}
+                              onCustomize={() => (restaurant.isOpen ? setSelectedItem(item) : toast.error('This restaurant is closed right now'))}
                             />
                           ))}
                         </div>

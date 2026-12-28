@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchAllOrders, updateOrderStatus, ORDER_STATUS_STEPS } from '../order-tracking/orderService';
+import { liveState } from '../order-tracking/tracking';
+import { useNow } from '../order-tracking/useLiveOrders';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
@@ -16,6 +18,7 @@ const STATUS_COLORS = {
 
 export function OrdersAdmin() {
   const qc = useQueryClient();
+  const now = useNow();
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['admin-orders'],
@@ -50,7 +53,8 @@ export function OrdersAdmin() {
       ) : (
         <div className="space-y-3">
           {orders.map(order => {
-            const sc = STATUS_COLORS[order.status] || STATUS_COLORS.placed;
+            const { status } = liveState(order, now);
+            const sc = STATUS_COLORS[status] || STATUS_COLORS.placed;
             return (
               <div
                 key={order.id}
@@ -74,7 +78,7 @@ export function OrdersAdmin() {
                       className="px-2.5 py-1 rounded-full text-xs font-semibold capitalize"
                       style={{ backgroundColor: sc.bg, color: sc.text }}
                     >
-                      {order.status.replace('_', ' ')}
+                      {status.replaceAll('_', ' ')}
                     </span>
                     <span className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
                       {formatCurrency(order.total)}
@@ -94,9 +98,9 @@ export function OrdersAdmin() {
                       onClick={() => changeStatus({ id: order.id, status: step.key })}
                       className="px-3 py-1 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
                       style={{
-                        backgroundColor: order.status === step.key ? 'var(--color-brand)' : 'var(--color-bg-secondary)',
-                        color: order.status === step.key ? '#fff' : 'var(--color-text-secondary)',
-                        border: `1px solid ${order.status === step.key ? 'var(--color-brand)' : 'var(--color-border)'}`,
+                        backgroundColor: status === step.key ? 'var(--color-brand)' : 'var(--color-bg-secondary)',
+                        color: status === step.key ? '#fff' : 'var(--color-text-secondary)',
+                        border: `1px solid ${status === step.key ? 'var(--color-brand)' : 'var(--color-border)'}`,
                       }}
                     >
                       {step.icon} {step.label}

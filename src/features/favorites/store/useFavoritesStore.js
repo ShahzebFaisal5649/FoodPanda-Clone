@@ -69,7 +69,7 @@ export const useFavoritesStore = create(
       },
     }),
     {
-      name: 'fp-favorites',
+      name: 'zr-favorites',
       storage: createJSONStorage(() => localStorage),
     }
   )

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
-export const usePandamartStore = create(
+export const usePantryStore = create(
   persist(
     (set, get) => ({
       items: [], // { id, name, image, price, originalPrice, qty, category }
@@ -72,26 +72,9 @@ export const usePandamartStore = create(
         set({ items: [] });
       },
 
-      get subtotal() {
-        return get().items.reduce((sum, i) => sum + i.price * i.qty, 0);
-      },
-
-      get deliveryFee() {
-        return get().items.length > 0 ? 49 : 0;
-      },
-
-      get tax() {
-        return Math.round(get().subtotal * 0.05); // 5% tax
-      },
-
-      get total() {
-        const sub = get().subtotal;
-        if (sub === 0) return 0;
-        return sub + get().deliveryFee + get().tax;
-      },
     }),
     {
-      name: 'fp-pandamart-cart',
+      name: 'zr-pantry',
       storage: createJSONStorage(() => localStorage),
     }
   )

@@ -3,17 +3,17 @@
 @theme {
   --font-sans: "Poppins", sans-serif;
 
-  --color-brand: #D70F64;
-  --color-brand-50: #FFF0F6;
-  --color-brand-100: #FFD6E8;
-  --color-brand-200: #FFB3D1;
-  --color-brand-300: #FF80B0;
-  --color-brand-400: #FF4D8F;
-  --color-brand-500: #D70F64;
-  --color-brand-600: #C21760;
-  --color-brand-700: #A01050;
-  --color-brand-800: #7D0B3E;
-  --color-brand-900: #5A082C;
+  --color-brand: #0F766E;
+  --color-brand-50: #E6F5F3;
+  --color-brand-100: #C4EBE6;
+  --color-brand-200: #99DDD5;
+  --color-brand-300: #5EC7BD;
+  --color-brand-400: #2AA89D;
+  --color-brand-500: #0F766E;
+  --color-brand-600: #0D645E;
+  --color-brand-700: #0B514C;
+  --color-brand-800: #083F3B;
+  --color-brand-900: #062E2B;
 
   --color-neutral-50: #F7F8F8;
   --color-neutral-100: #E8E9EA;
@@ -73,10 +73,10 @@
   --color-border: #E8E9EA;
   --color-border-strong: #D3D5D7;
 
-  --color-brand: #D70F64;
-  --color-brand-hover: #C21760;
-  --color-brand-light: #FFF0F6;
-  --color-brand-muted: #FFDDDD;
+  --color-brand: #0F766E;
+  --color-brand-hover: #0D645E;
+  --color-brand-light: #E6F5F3;
+  --color-brand-muted: #C4EBE6;
 
   --color-success: #3c8264;
   --color-success-bg: #CBE7DB;
@@ -122,10 +122,10 @@
   --color-border: #2e3340;
   --color-border-strong: #404754;
 
-  --color-brand: #FF4D8F;              /* lightened for dark bg contrast ✓ */
-  --color-brand-hover: #FF2B85;
-  --color-brand-light: #2d0d1a;
-  --color-brand-muted: #3a1025;
+  --color-brand: #2AA89D;              /* lightened for dark bg contrast ✓ */
+  --color-brand-hover: #5EC7BD;
+  --color-brand-light: #0f2a28;
+  --color-brand-muted: #123532;
 
   --color-success: #5baa88;
   --color-success-bg: #0d2a1e;
@@ -321,7 +321,7 @@ body {
 
 .input-base:focus {
   border-color: var(--color-brand);
-  box-shadow: 0 0 0 3px rgba(215, 15, 100, 0.15);
+  box-shadow: 0 0 0 3px rgba(15,118,110, 0.15);
   outline: none;
 }
 
@@ -418,7 +418,7 @@ body {
 
 .admin-input:focus {
   border-color: var(--color-brand);
-  box-shadow: 0 0 0 3px rgba(215, 15, 100, 0.12);
+  box-shadow: 0 0 0 3px rgba(15,118,110, 0.12);
 }
 
 /* =============================================

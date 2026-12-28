@@ -148,17 +148,17 @@ export function ShopsPage() {
       </aside>
 
       {/* ── Main Content Area ────────────────────────────────────────────── */}
-      <main className="flex-1 p-6 space-y-8 overflow-y-auto">
-        <div className="flex items-center justify-between">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black" style={{ color: 'var(--color-text-primary)' }}>
             Shops in {city || 'your area'}
           </h1>
-          <div className="flex items-center gap-3">
-            <div className="relative w-80">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-80">
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search for shops, categories, and products"
+                placeholder="Search shops or categories"
                 className="w-full pl-3 pr-10 py-2 rounded-xl text-sm focus:outline-none"
                 style={{ backgroundColor: 'var(--color-bg-secondary)', border: '1.5px solid var(--color-border)', color: 'var(--color-text-primary)' }}
               />

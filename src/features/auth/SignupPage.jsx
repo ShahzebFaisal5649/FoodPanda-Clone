@@ -7,6 +7,7 @@ import { useAuthStore } from './store/useAuthStore';
 import { useCartStore } from '../cart/store/useCartStore';
 import { Input } from '../../shared/components/Input';
 import { Button } from '../../shared/components/Button';
+import { Logo } from '../../shared/components/Logo';
 import toast from 'react-hot-toast';
 
 export function SignupPage() {
@@ -27,7 +28,7 @@ export function SignupPage() {
     onSuccess: async (user) => {
       setUser(user);
       await useCartStore.getState().setCartKeyAndMerge(user.id);
-      toast.success(`Welcome to foodpanda, ${user.name.split(' ')[0]}! 🎉`);
+      toast.success(`Welcome to Zestrun, ${user.name.split(' ')[0]}! 🎉`);
       navigate(next, { replace: true });
     },
     onError: (err) => {
@@ -68,11 +69,11 @@ export function SignupPage() {
           {/* Brand header */}
           <div
             className="px-8 py-6 text-center"
-            style={{ background: 'linear-gradient(135deg, var(--color-brand) 0%, #a01050 100%)' }}
+            style={{ background: 'linear-gradient(135deg, var(--color-brand) 0%, #134e4a 100%)' }}
           >
-            <div className="text-4xl mb-2">🐼</div>
+            <div className="flex justify-center mb-3"><Logo size={48} /></div>
             <h1 className="text-xl font-black text-white">Create your account</h1>
-            <p className="text-sm text-white opacity-80 mt-1">Join millions of happy food lovers</p>
+            <p className="text-sm text-white opacity-80 mt-1">Local demo account, stored only in this browser</p>
           </div>
 
           <div className="px-8 py-6">

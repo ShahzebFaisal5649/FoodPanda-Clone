@@ -70,23 +70,10 @@ export function AddItemModal({ item, restaurant, onClose }) {
       image: item.image,
       price: unitPrice,
       variantLabel: fullLabel,
-    });
+    }, qty);
 
     if (result === 'cancelled') {
       return;
-    }
-
-    // Add qty - 1 more times
-    for (let i = 1; i < qty; i++) {
-      addItem({
-        menuItemId: item.id,
-        restaurantId: restaurant.id,
-        restaurantName: restaurant.name,
-        name: item.name,
-        image: item.image,
-        price: unitPrice,
-        variantLabel: fullLabel,
-      });
     }
 
     if (result === 'switched') {

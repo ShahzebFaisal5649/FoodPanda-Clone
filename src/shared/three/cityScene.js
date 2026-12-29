@@ -3,7 +3,7 @@
 import { BoxGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { createStage } from './stage';
 
-const BRAND = 0xb03a18;
+const BRAND = 0xd7263d;
 const ROADS_X = [-7.5, -2.5, 2.5, 7.5];
 const ROADS_Z = [-5, 0, 5];
 
@@ -12,15 +12,15 @@ export function createCityScene(host) {
   const { add, scene, camera } = stage;
   const box = (w, h, d, color, x, y, z, parent) => add(new BoxGeometry(w, h, d), color, x, y, z, parent);
 
-  box(19, 0.5, 14, 0xd8ccb6, 0, -0.27, 0);
-  for (const x of ROADS_X) box(0.9, 0.04, 14, 0x6d6459, x, 0, 0);
-  for (const z of ROADS_Z) box(19, 0.042, 0.9, 0x6d6459, 0, 0.001, z);
+  box(19, 0.5, 14, 0xf1ede4, 0, -0.27, 0);
+  for (const x of ROADS_X) box(0.9, 0.04, 14, 0x3a3836, x, 0, 0);
+  for (const z of ROADS_Z) box(19, 0.042, 0.9, 0x3a3836, 0, 0.001, z);
   for (const x of ROADS_X) for (let z = -6.5; z < 7; z += 0.9) box(0.06, 0.01, 0.4, 0xefe7d8, x, 0.028, z);
 
   // Deterministic block filler, so the city looks the same every visit.
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const tones = [0xf7f1e6, 0xe9d9c0, 0xcdb79a, 0xb9a58c, 0xf0e4d0, 0xfbf7ee];
+  const tones = [0xffffff, 0xf6f1e7, 0xffd23f, 0xe4ded2, 0xfbf7ee, 0xffffff];
   const pins = [];
   [-5, 0, 5].forEach((cx, i) => [-2.5, 2.5].forEach((cz, j) => {
     for (const ox of [-1, 1]) for (const oz of [-0.9, 0.9]) {
@@ -29,7 +29,7 @@ export function createCityScene(host) {
       if (kitchen) {
         box(1.5, 0.9, 1.3, BRAND, x, 0.45, z);
         box(1.65, 0.12, 1.45, 0x211b15, x, 0.96, z);
-        for (let s = 0; s < 6; s++) box(0.24, 0.07, 0.34, s % 2 ? 0xffffff : 0xf2b233, x - 0.6 + s * 0.24, 0.62, z + 0.8);
+        for (let s = 0; s < 6; s++) box(0.24, 0.07, 0.34, s % 2 ? 0xffffff : 0xffd23f, x - 0.6 + s * 0.24, 0.62, z + 0.8);
         box(0.4, 0.42, 0.02, 0x211b15, x, 0.21, z + 0.66);
         const pin = new Group();
         pin.position.set(x, 1.9, z);
@@ -65,7 +65,7 @@ export function createCityScene(host) {
     for (const x of [-0.3, 0.32]) add(new TorusGeometry(0.14, 0.055, 8, 16), 0x211b15, x, 0.19, 0, rider);
     box(0.55, 0.13, 0.22, BRAND, -0.02, 0.28, 0, rider);
     box(0.08, 0.42, 0.24, BRAND, 0.27, 0.42, 0, rider);
-    box(0.34, 0.34, 0.36, 0xf2b233, -0.34, 0.56, 0, rider);
+    box(0.34, 0.34, 0.36, 0xffd23f, -0.34, 0.56, 0, rider);
     add(new CapsuleGeometry(0.11, 0.2, 4, 8), 0x2f4a5a, 0, 0.58, 0, rider).rotation.z = -0.25;
     add(new SphereGeometry(0.12, 12, 10), 0xffffff, 0.07, 0.87, 0, rider);
     rider.scale.setScalar(1.15);

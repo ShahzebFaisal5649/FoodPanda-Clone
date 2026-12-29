@@ -1,12 +1,13 @@
 // The kitchen studio. A partner sees only their own kitchens; an admin sees everything.
 import { fail, v, rateLimit, notify, RATED, restaurantOut, itemOut, orderOut, promoOut } from '../lib.js';
 import { STAGES, liveState } from '../../shared/tracking.js';
+import { insights } from '../../shared/insights.js';
 
-const needStaff = (me) => me.role === 'partner' || me.role === 'admin' || fail(403, 'This area is for kitchen partners.');
+export const needStaff = (me) => me.role === 'partner' || me.role === 'admin' || fail(403, 'This area is for kitchen partners.');
 const needAdmin = (me) => me.role === 'admin' || fail(403, 'Only the Zestrun team can do that.');
 const CITY_LIST = ['Islamabad', 'Lahore', 'Karachi', 'Rawalpindi', 'Peshawar', 'Quetta'];
 
-async function ownRestaurant(q, me, id) {
+export async function ownRestaurant(q, me, id) {
   needStaff(me);
   const [r] = await q('select * from zestrun.restaurants where id = $1', [v.id(id, 'Restaurant')]);
   if (!r || (me.role !== 'admin' && r.owner_id !== me.id)) fail(404, 'Restaurant was not found.');
@@ -29,6 +30,20 @@ function restaurantFields(body) {
   ];
 }
 const COLUMNS = 'name, cuisines, city, price_range, description, image, delivery_time_mins, delivery_fee, min_order, address, has_offers';
+
+function hoursValue(hours) {
+  if (hours == null) return null;
+  if (!Array.isArray(hours) || hours.length !== 7) fail(400, 'Give opening hours for all seven days.');
+  const week = hours.map((day) => {
+    if (day == null) return null;
+    if (!Array.isArray(day) || day.length !== 2) fail(400, 'Each day needs an opening and a closing time.');
+    const [from, to] = [v.int(day[0], 'Opening time', 0, 1439), v.int(day[1], 'Closing time', 0, 1439)];
+    if (from === to) fail(400, 'Opening and closing times cannot be the same.');
+    return [from, to];
+  });
+  if (week.every((d) => d === null)) fail(400, 'Keep at least one day open, or close the kitchen instead.');
+  return JSON.stringify(week);
+}
 
 function options(list, label, shape) {
   if (list == null) return [];
@@ -92,8 +107,10 @@ export default [
     if ('name' in body) {
       await db.query(`update zestrun.restaurants set (${COLUMNS}) = ($2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10,$11,$12) where id = $1`, [r.id, ...restaurantFields(body)]);
     }
+    if ('hours' in body) await db.query('update zestrun.restaurants set hours = $2::jsonb where id = $1', [r.id, hoursValue(body.hours)]);
+    if ('busyMins' in body) await db.query('update zestrun.restaurants set busy_mins = $2 where id = $1', [r.id, v.oneOf(Number(body.busyMins), [0, 10, 20, 30], 'Extra preparation time')]);
     if ('isOpen' in body) await db.query('update zestrun.restaurants set is_open = $2 where id = $1', [r.id, !!body.isOpen]);
-    if ('status' in body) {
+    if ('status' in body && body.status !== r.status) {
       const status = v.oneOf(body.status, ['draft', 'live', 'suspended'], 'Status');
       if ((status === 'suspended' || r.status === 'suspended') && me.role !== 'admin') fail(403, 'Only the Zestrun team can change a suspended listing.');
       if (status === 'live' && !(await db.query('select 1 from zestrun.menu_items where restaurant_id = $1 and available limit 1', [r.id])).length) {
@@ -222,5 +239,17 @@ export default [
     needAdmin(me);
     const rows = await db.query('select id, name, email, role, created_at from zestrun.users order by id desc limit 500');
     return { users: rows.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, createdAt: u.created_at })) };
+  }],
+];
+
+export const insightRoutes = [
+  // :id is one kitchen, or 0 for all of the caller's kitchens.
+  ['GET', '/manage/insights/:id/:days', async ({ db, me, params }) => {
+    needStaff(me);
+    const days = v.oneOf(Number(params.days), [7, 30, 90], 'Period');
+    const id = Number(params.id) ? (await ownRestaurant(db.query, me, params.id)).id : null;
+    const orders = (await ownOrders(db.query, me)).map(orderOut).filter((o) => (id ? o.restaurantId === id : true));
+    return { insights: insights(orders, { days }), orders: orders.filter((o) => Date.now() - new Date(o.placedAt).getTime() < days * 86400000)
+      .map((o) => ({ ...o, userId: undefined, customerName: undefined, phone: undefined, address: undefined, note: undefined })) };
   }],
 ];

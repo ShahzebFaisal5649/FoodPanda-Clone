@@ -30,11 +30,11 @@ export function RestaurantCard({ restaurant, mode }) {
     <Link
       to={`/restaurant/${restaurant.id}`}
       id={`restaurant-card-${restaurant.id}`}
-      className="group lift block rounded-2xl overflow-hidden"
+      className="group lift block rounded-[26px] overflow-hidden"
       data-reveal=""
       style={{
         backgroundColor: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
+        border: '2px solid var(--color-border)',
         boxShadow: 'var(--shadow-card)',
       }}
     >
@@ -49,18 +49,18 @@ export function RestaurantCard({ restaurant, mode }) {
 
         {/* Overlay badges */}
         <div className="absolute top-2.5 left-2.5 flex gap-1.5 flex-wrap">
-          {!restaurant.isOpen && (
+          {!(restaurant.isOpen && restaurant.openNow) && (
             <span
               className="px-2 py-0.5 rounded-md text-xs font-semibold"
               style={{ backgroundColor: 'rgba(0,0,0,0.65)', color: '#fff' }}
             >
-              Closed
+              {restaurant.isOpen ? 'Order ahead' : 'Closed'}
             </span>
           )}
           {restaurant.hasOffers && restaurant.isOpen && (
             <span
               className="flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold"
-              style={{ backgroundColor: 'var(--color-brand)', color: '#fff' }}
+              style={{ backgroundColor: 'var(--color-brand-solid)', color: '#fff' }}
             >
               <BadgePercent className="w-3 h-3" />
               Offers
@@ -85,8 +85,8 @@ export function RestaurantCard({ restaurant, mode }) {
         </button>
 
         {restaurant.isOpen && (
-          <span className="absolute bottom-2.5 left-2.5 rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-neutral-900 shadow">
-            {formatDeliveryTime(restaurant.deliveryTimeMins)}
+          <span className="absolute bottom-0 left-0 rounded-tr-2xl px-3.5 py-1.5 text-sm font-extrabold" style={{ background: '#FFD23F', color: '#1A1A1A', fontFamily: 'var(--font-display)' }}>
+            {formatDeliveryTime(restaurant.deliveryTimeMins + restaurant.busyMins)}
           </span>
         )}
 
@@ -100,7 +100,7 @@ export function RestaurantCard({ restaurant, mode }) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-2 mb-1">
           <h3
-            className="font-bold text-base leading-tight line-clamp-1"
+            className="font-bold text-xl leading-tight line-clamp-1"
             style={{ color: 'var(--color-text-primary)' }}
           >
             {restaurant.name}
@@ -136,7 +136,7 @@ export function RestaurantCard({ restaurant, mode }) {
             <span className="flex items-center gap-1">
               <Clock className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
               <span className="text-sm font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                Ready in about {Math.max(10, Math.round(restaurant.deliveryTimeMins / 2))} min
+                Ready in about {Math.max(10, Math.round(restaurant.deliveryTimeMins / 2)) + restaurant.busyMins} min
               </span>
             </span>
           ) : (
@@ -145,7 +145,7 @@ export function RestaurantCard({ restaurant, mode }) {
               <span className="flex items-center gap-1">
                 <Clock className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
                 <span className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-                  {formatDeliveryTime(restaurant.deliveryTimeMins)}
+                  {formatDeliveryTime(restaurant.deliveryTimeMins + restaurant.busyMins)}
                 </span>
               </span>
 

@@ -42,7 +42,7 @@ const Input = forwardRef(function Input(
             e.target.style.borderColor = error ? 'var(--color-error)' : 'var(--color-brand)';
             e.target.style.boxShadow = error
               ? '0 0 0 3px rgba(187,40,0,0.12)'
-              : '0 0 0 3px rgba(176,58,24,0.18)';
+              : '0 0 0 3px rgba(215,38,61,0.18)';
           }}
           onBlur={e => {
             e.target.style.borderColor = error ? 'var(--color-error)' : 'var(--color-border)';

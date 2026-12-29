@@ -7,7 +7,7 @@ function label(text, color) {
   canvas.width = 128;
   canvas.height = 64;
   const g = canvas.getContext('2d');
-  g.font = '700 34px "Instrument Sans", sans-serif';
+  g.font = '700 34px "Figtree", sans-serif';
   g.fillStyle = color;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -22,13 +22,13 @@ function label(text, color) {
 export function createBarsScene(host, { days }) {
   const stage = createStage(host, { fov: 28, shadow: 10 });
   const { add, scene, camera } = stage;
-  const ink = document.documentElement.classList.contains('dark') ? '#f0f1f2' : '#211b15';
-  add(new BoxGeometry(15, 0.2, 3), 0xd8ccb6, 0, -0.11, 0);
+  const ink = document.documentElement.classList.contains('dark') ? '#f6f3ee' : '#1a1a1a';
+  add(new BoxGeometry(15, 0.2, 3), 0xefeae0, 0, -0.11, 0);
   const max = Math.max(1, ...days.map((d) => d.orders));
   const bars = days.map((d, i) => {
     const x = (i - (days.length - 1) / 2) * 1.02;
     const height = d.orders ? 0.4 + (d.orders / max) * 3.4 : 0.05;
-    const mesh = add(new BoxGeometry(0.66, 1, 0.9), d.orders ? (i === days.length - 1 ? 0xf2b233 : 0xb03a18) : 0xb9a58c, x, 0, 0);
+    const mesh = add(new BoxGeometry(0.66, 1, 0.9), d.orders ? (i === days.length - 1 ? 0xffd23f : 0xd7263d) : 0xcfc8ba, x, 0, 0);
     const date = label(String(Number(d.day.slice(8))), ink);
     date.position.set(x, -0.1, 1.9);
     const count = label(String(d.orders), ink);
@@ -59,7 +59,7 @@ export function createBarsScene(host, { days }) {
       b.mesh.position.y = h / 2;
       b.count.position.set(b.x, h + 0.35, 0);
     }
-    const distance = Math.max(20, 58 / camera.aspect);
+    const distance = Math.max(17, 46 / camera.aspect);
     camera.position.set(Math.sin(turn) * distance, distance * 0.36, Math.cos(turn) * distance);
     camera.lookAt(0, 1.2, 0);
     return growing;

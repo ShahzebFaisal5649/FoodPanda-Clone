@@ -43,7 +43,7 @@ export function SignupPage() {
     <AuthLayout photo="biryani-platter" line="Your table, delivered." title="Create your account" note="One account for every device you order from.">
       <div className="grid grid-cols-2 gap-2 mb-5" role="group" aria-label="Account type">
         {ROLES.map(([key, Icon, label]) => (
-          <button key={key} type="button" onClick={() => setRole(key)} aria-pressed={role === key} className="press flex items-center justify-center gap-2 rounded-lg border-2 p-3 text-sm font-semibold cursor-pointer"
+          <button key={key} type="button" onClick={() => setRole(key)} aria-pressed={role === key} className="press flex items-center justify-center gap-2 rounded-2xl border-2 p-3 text-sm font-semibold cursor-pointer"
             style={{ borderColor: role === key ? 'var(--color-brand)' : 'var(--color-border)', backgroundColor: role === key ? 'var(--color-brand-light)' : 'transparent' }}>
             <Icon className="w-4 h-4" /> {label}
           </button>

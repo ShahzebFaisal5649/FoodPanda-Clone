@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
-  MapPin, ChevronDown, Search, ShoppingCart, Heart,
-  LogOut, ClipboardList, Shield, Menu, X, UserRound,
+  MapPin, ChevronDown, Search, ShoppingBag, Heart, LogOut, ClipboardList, ChefHat, UserRound,
+  Gift, LifeBuoy, Users, Home, Store, Bike, ShoppingBasket, Menu, X,
 } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/store/useAuthStore';
 import { useCartStore } from '../../features/cart/store/useCartStore';
@@ -13,308 +13,136 @@ import { Notifications } from './Notifications';
 import { ThemeToggle } from './ThemeToggle';
 import { AddressModal } from '../../features/address/AddressModal';
 
+const TABS = [
+  ['/restaurants', 'Delivery', (p) => p.startsWith('/restaurant')],
+  ['/pickup', 'Pickup', (p) => p === '/pickup'],
+  ['/group', 'Group order', (p) => p.startsWith('/group')],
+  ['/pantry', 'Pantry', (p) => p === '/pantry'],
+  ['/shops', 'Shops', (p) => p.startsWith('/shops')],
+];
+
+const accountLinks = (user) => [
+  ['/orders', ClipboardList, 'My orders'],
+  ['/rewards', Gift, 'Rewards'],
+  ['/help', LifeBuoy, 'Order help'],
+  ['/favorites', Heart, 'Favourites'],
+  ['/account', UserRound, 'Account'],
+  ...(user.role !== 'customer' ? [['/admin', ChefHat, 'Kitchen studio']] : []),
+];
+
 export function Header({ onCartOpen, onSearchOpen }) {
   const { user } = useAuthStore();
-  const items = useCartStore(s => s.items);
+  const items = useCartStore((s) => s.items);
   const cartCount = items.reduce((sum, i) => sum + i.qty, 0);
   const { city, address } = useLocationStore();
-  const location = useLocation();
-
-  const [addressModalOpen, setAddressModalOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  async function handleLogout() {
-    setUserMenuOpen(false);
-    setMobileMenuOpen(false);
+  async function logout() {
+    setMenuOpen(false);
     await signOut();
     navigate('/');
   }
 
   return (
     <>
-      <header
-        id="main-header"
-        className="sticky top-0 z-40 w-full"
-        style={{
-          backgroundColor: 'var(--color-surface)',
-          borderBottom: '1px solid var(--color-border)',
-          boxShadow: '0 1px 8px rgba(0,0,0,0.06)',
-        }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center h-16 gap-3">
+      <header id="main-header" className="sticky top-0 z-40 w-full border-b-2" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center gap-2 sm:gap-3">
+          <Link to="/" id="header-logo" className="flex items-center gap-2 shrink-0 group">
+            <span className="transition-transform group-hover:-rotate-12"><Logo size={36} /></span>
+            <span className="text-2xl font-extrabold leading-none pt-1" style={{ fontFamily: 'var(--font-display)' }}>zestrun</span>
+          </Link>
 
-            {/* ── Logo ──────────────────────────────────────────────────── */}
-            <Link to="/" id="header-logo" className="flex items-center gap-2 shrink-0">
-              <Logo />
-              <span
-                className="hidden sm:block text-lg font-black tracking-tight"
-                style={{ color: 'var(--color-brand)' }}
-              >
-                Zestrun
-              </span>
-            </Link>
+          <button id="header-address-btn" onClick={() => setAddressOpen(true)} className="chip ml-1 sm:ml-3 min-w-0 max-w-[8.5rem] sm:max-w-[13rem] cursor-pointer" aria-label={`Deliver to ${address || city}. Change`}>
+            <MapPin className="w-4 h-4 shrink-0" style={{ color: 'var(--color-brand)' }} />
+            <span className="truncate hidden sm:inline">{address || city}</span>
+            <ChevronDown className="w-3.5 h-3.5 shrink-0 hidden sm:block" />
+          </button>
 
-            {/* ── Address picker ─────────────────────────────────────────── */}
-            <button
-              id="header-address-btn"
-              onClick={() => setAddressModalOpen(true)}
-              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:opacity-80 transition-opacity min-w-0 max-w-xs"
-              style={{ backgroundColor: 'var(--color-bg-secondary)' }}
-            >
-              <MapPin className="w-4 h-4 shrink-0" style={{ color: 'var(--color-brand)' }} />
-              <span
-                className="text-sm font-medium truncate"
-                style={{ color: 'var(--color-text-primary)' }}
-              >
-                {address || city}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-1 mx-auto rounded-full p-1" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
+            {TABS.map(([to, label, active]) => (
+              <Link key={to} to={to} aria-current={active(pathname) ? 'page' : undefined}
+                className={`rounded-full px-4 py-1.5 text-sm font-bold whitespace-nowrap transition-colors ${active(pathname) ? 'block-butter' : 'hover:underline underline-offset-4'}`}>{label}</Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-0.5 sm:gap-1 ml-auto lg:ml-0">
+            <button onClick={onSearchOpen} aria-label="Search, Ctrl K" className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer hover:opacity-70"><Search className="w-5 h-5" /></button>
+            <span className="hidden sm:block"><ThemeToggle /></span>
+            {user && <Notifications />}
+            <button id="header-cart-btn" data-cart-target="" aria-label={`Basket, ${cartCount} items`} onClick={onCartOpen} className="btn3d btn-tomato relative h-10 px-3 flex items-center gap-1.5 text-sm cursor-pointer">
+              <ShoppingBag className="w-4.5 h-4.5" />
+              <span key={cartCount} className="pop tabular-nums">{cartCount}</span>
             </button>
-
-            {/* ── Search ────────────────────────────────────────────────── */}
-            <button onClick={onSearchOpen} className="flex-1 hidden md:flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-left cursor-pointer min-w-0" style={{ backgroundColor: 'var(--color-bg-secondary)', border: '1.5px solid var(--color-border)', color: 'var(--color-text-muted)' }}>
-              <Search className="w-4 h-4 shrink-0" />
-              <span className="truncate">Search kitchens and dishes</span>
-              <kbd className="ml-auto hidden lg:block text-xs font-semibold">Ctrl K</kbd>
-            </button>
-
-            {/* ── Right actions ──────────────────────────────────────────── */}
-            <div className="flex items-center gap-1 ml-auto md:ml-0">
-              <button onClick={onSearchOpen} aria-label="Search" className="md:hidden w-9 h-9 rounded-full flex items-center justify-center" style={{ color: 'var(--color-text-secondary)' }}>
-                <Search className="w-5 h-5" />
-              </button>
-              <ThemeToggle />
-              {user && <Notifications />}
-
-              {/* Favorites — requires login */}
-              <Link
-                to={user ? '/favorites' : '/login?next=/favorites'}
-                id="header-favorites-btn"
-                aria-label="Favorites"
-                className="relative w-9 h-9 rounded-full hidden sm:flex items-center justify-center hover:opacity-80 transition-opacity"
-                style={{ color: 'var(--color-text-secondary)' }}
-              >
-                <Heart className="w-5 h-5" />
-              </Link>
-
-              {/* Cart */}
-              <button
-                id="header-cart-btn"
-                aria-label={`Cart — ${cartCount} items`}
-                onClick={onCartOpen}
-                className="relative w-9 h-9 rounded-full flex items-center justify-center hover:opacity-80 transition-opacity"
-                style={{ color: 'var(--color-text-secondary)' }}
-              >
-                <ShoppingCart className="w-5 h-5" />
-                {cartCount > 0 && (
-                  <span
-                    className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full flex items-center justify-center text-white font-bold"
-                    style={{ fontSize: '10px', backgroundColor: 'var(--color-brand)' }}
-                  >
-                    {cartCount > 99 ? '99+' : cartCount}
-                  </span>
-                )}
-              </button>
-
-              {/* User menu / Login */}
-              {user ? (
-                <div className="relative hidden md:block">
-                  <button
-                    id="header-user-menu-btn"
-                    onClick={() => setUserMenuOpen(o => !o)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:opacity-80 transition-opacity"
-                    style={{ backgroundColor: 'var(--color-bg-secondary)' }}
-                  >
-                    <div
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold"
-                      style={{ backgroundColor: 'var(--color-brand)' }}
-                    >
-                      {user.name.charAt(0).toUpperCase()}
-                    </div>
-                    <span className="text-sm font-medium max-w-20 truncate" style={{ color: 'var(--color-text-primary)' }}>
-                      {user.name.split(' ')[0]}
-                    </span>
-                    <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--color-text-muted)' }} />
-                  </button>
-
-                  {userMenuOpen && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setUserMenuOpen(false)} />
-                      <div
-                        className="absolute right-0 top-full mt-2 w-52 rounded-xl overflow-hidden z-20"
-                        style={{
-                          backgroundColor: 'var(--color-surface)',
-                          border: '1px solid var(--color-border)',
-                          boxShadow: 'var(--shadow-modal)',
-                          animation: 'slideInUp 0.15s ease',
-                        }}
-                      >
-                        <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--color-border)' }}>
-                          <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>{user.name}</p>
-                          <p className="text-xs truncate" style={{ color: 'var(--color-text-secondary)' }}>{user.email}</p>
-                        </div>
-                        <div className="py-1">
-                          <MenuLink to="/orders" icon={ClipboardList} label="My Orders" onClick={() => setUserMenuOpen(false)} />
-                          <MenuLink to="/favorites" icon={Heart} label="Favourites" onClick={() => setUserMenuOpen(false)} />
-                          <MenuLink to="/account" icon={UserRound} label="Account" onClick={() => setUserMenuOpen(false)} />
-                          {user.role !== 'customer' && (
-                            <MenuLink to="/admin" icon={Shield} label="Kitchen studio" onClick={() => setUserMenuOpen(false)} />
-                          )}
-                          <button
-                            onClick={handleLogout}
-                            className="flex items-center gap-3 w-full px-4 py-2.5 text-sm transition-opacity hover:opacity-70"
-                            style={{ color: 'var(--color-error)' }}
-                          >
-                            <LogOut className="w-4 h-4" />
-                            Logout
-                          </button>
-                        </div>
+            {user ? (
+              <div className="relative">
+                <button id="header-user-menu-btn" aria-expanded={menuOpen} aria-label="Your account" onClick={() => setMenuOpen((o) => !o)} className="ml-1 w-10 h-10 rounded-full block-butter flex items-center justify-center text-base font-extrabold cursor-pointer" style={{ fontFamily: 'var(--font-display)' }}>
+                  {user.name.charAt(0).toUpperCase()}
+                </button>
+                {menuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                    <div className="rise absolute right-0 top-full mt-2 w-56 panel overflow-hidden z-20" style={{ boxShadow: 'var(--shadow-modal)' }}>
+                      <div className="px-4 py-3 block-butter">
+                        <p className="text-sm font-extrabold truncate">{user.name}</p>
+                        <p className="text-xs truncate">{user.email}</p>
                       </div>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div className="hidden md:flex items-center gap-2">
-                  <Link
-                    to="/login"
-                    id="header-login-btn"
-                    className="px-4 py-1.5 text-sm font-semibold rounded-lg border-2 transition-colors hover:opacity-80"
-                    style={{ borderColor: 'var(--color-brand)', color: 'var(--color-brand)' }}
-                  >
-                    Log in
-                  </Link>
-                  <Link
-                    to="/signup"
-                    id="header-signup-btn"
-                    className="px-4 py-1.5 text-sm font-semibold rounded-lg text-white transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: 'var(--color-brand)' }}
-                  >
-                    Sign up
-                  </Link>
-                </div>
-              )}
-
-              {/* Mobile menu button */}
-              <button
-                className="md:hidden w-9 h-9 rounded-full flex items-center justify-center"
-                style={{ color: 'var(--color-text-secondary)' }}
-                onClick={() => setMobileMenuOpen(o => !o)}
-                aria-label="Toggle mobile menu"
-              >
-                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* ── Mobile search + menu ────────────────────────────────────── */}
-          {mobileMenuOpen && (
-            <div
-              className="md:hidden border-t pb-4"
-              style={{ borderColor: 'var(--color-border)' }}
-            >
-              <button
-                onClick={() => { setAddressModalOpen(true); setMobileMenuOpen(false); }}
-                className="flex items-center gap-2 w-full px-1 py-2 text-sm"
-                style={{ color: 'var(--color-text-secondary)' }}
-              >
-                <MapPin className="w-4 h-4" style={{ color: 'var(--color-brand)' }} />
-                <span className="truncate">{address || city}</span>
-              </button>
-
-              {user ? (
-                <div className="space-y-1 pt-1 border-t mt-2" style={{ borderColor: 'var(--color-border)' }}>
-                  <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
-                    {user.name}
-                  </p>
-                  <MobileMenuLink to="/orders" label="My Orders" onClick={() => setMobileMenuOpen(false)} />
-                  <MobileMenuLink to="/favorites" label="Favourites" onClick={() => setMobileMenuOpen(false)} />
-                  <MobileMenuLink to="/account" label="Account" onClick={() => setMobileMenuOpen(false)} />
-                  {user.role !== 'customer' && <MobileMenuLink to="/admin" label="Kitchen studio" onClick={() => setMobileMenuOpen(false)} />}
-                  <button onClick={handleLogout} className="w-full text-left px-1 py-2 text-sm" style={{ color: 'var(--color-error)' }}>
-                    Logout
-                  </button>
-                </div>
-              ) : (
-                <div className="flex gap-2 pt-2">
-                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 py-2 text-sm font-semibold text-center rounded-lg border-2"
-                    style={{ borderColor: 'var(--color-brand)', color: 'var(--color-brand)' }}>
-                    Log in
-                  </Link>
-                  <Link to="/signup" onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 py-2 text-sm font-semibold text-center rounded-lg text-white"
-                    style={{ backgroundColor: 'var(--color-brand)' }}>
-                    Sign up
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Navigation tabs row */}
-        <div className="border-t" style={{ borderColor: 'var(--color-border)' }}>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <nav className="flex items-center gap-6 h-12 overflow-x-auto scrollbar-hide">
-              <TabLink to="/restaurants" label="Delivery" isActive={location.pathname.startsWith('/restaurant')} />
-              <TabLink to="/pickup" label="Pickup" isActive={location.pathname === '/pickup'} />
-              <TabLink to="/pantry" label="Pantry" isActive={location.pathname === '/pantry'} />
-              {user && <TabLink to="/orders" label="Orders" isActive={location.pathname.startsWith('/order')} />}
-              <TabLink to="/shops" label="Shops" isActive={location.pathname === '/shops'} />
-            </nav>
+                      <div className="py-1">
+                        {accountLinks(user).map(([to, Icon, label]) => (
+                          <Link key={to} to={to} onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold hover:opacity-60"><Icon className="w-4 h-4" />{label}</Link>
+                        ))}
+                        <button onClick={logout} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm font-semibold cursor-pointer hover:opacity-60" style={{ color: 'var(--color-error)' }}><LogOut className="w-4 h-4" />Log out</button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                <Link to="/login" id="header-login-btn" className="ml-1 px-2 sm:px-3 py-2 text-sm font-bold whitespace-nowrap">Log in</Link>
+                <Link to="/signup" id="header-signup-btn" className="btn3d btn-butter hidden sm:inline-flex h-10 items-center px-4 text-sm">Sign up</Link>
+              </>
+            )}
           </div>
         </div>
       </header>
 
-      <AddressModal isOpen={addressModalOpen} onClose={() => setAddressModalOpen(false)} />
+      <TabBar user={user} pathname={pathname} />
+      <AddressModal isOpen={addressOpen} onClose={() => setAddressOpen(false)} />
     </>
   );
 }
 
-function TabLink({ to, label, isActive }) {
+// On phones the main sections sit under the thumb.
+function TabBar({ user, pathname }) {
+  const [more, setMore] = useState(false);
+  const tabs = [['/', Home, 'Home', pathname === '/'], ['/restaurants', Bike, 'Delivery', pathname.startsWith('/restaurant')], ['/pickup', Store, 'Pickup', pathname === '/pickup'], ['/group', Users, 'Group', pathname.startsWith('/group')]];
+  const rest = [['/pantry', ShoppingBasket, 'Pantry'], ['/shops', Store, 'Shops'], ...(user ? accountLinks(user) : [['/signup', UserRound, 'Sign up']])];
   return (
-    <Link
-      to={to}
-      className="relative flex items-center h-full px-1 text-sm font-bold transition-colors whitespace-nowrap"
-      style={{
-        color: isActive ? 'var(--color-brand)' : 'var(--color-text-secondary)',
-      }}
-    >
-      {label}
-      {isActive && (
-        <span
-          className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full"
-          style={{ backgroundColor: 'var(--color-brand)' }}
-        />
+    <>
+      {more && (
+        <>
+          <div className="md:hidden fixed inset-0 z-40" style={{ backgroundColor: 'var(--color-surface-overlay)' }} onClick={() => setMore(false)} />
+          <div className="rise md:hidden fixed bottom-[76px] left-3 right-3 z-50 panel p-3 grid grid-cols-3 gap-2" style={{ boxShadow: 'var(--shadow-modal)' }}>
+            {rest.map(([to, Icon, label]) => (
+              <Link key={to} to={to} onClick={() => setMore(false)} className="flex flex-col items-center gap-1 rounded-2xl py-3 text-xs font-bold" style={{ backgroundColor: 'var(--color-bg-secondary)' }}><Icon className="w-5 h-5" />{label}</Link>
+            ))}
+            <span className="flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-bold" style={{ backgroundColor: 'var(--color-bg-secondary)' }}><ThemeToggle />Theme</span>
+          </div>
+        </>
       )}
-    </Link>
-  );
-}
-
-function MenuLink({ to, icon: Icon, label, onClick }) {
-  return (
-    <Link
-      to={to}
-      onClick={onClick}
-      className="flex items-center gap-3 px-4 py-2.5 text-sm transition-opacity hover:opacity-70"
-      style={{ color: 'var(--color-text-primary)' }}
-    >
-      <Icon className="w-4 h-4" style={{ color: 'var(--color-text-secondary)' }} />
-      {label}
-    </Link>
-  );
-}
-
-function MobileMenuLink({ to, label, onClick }) {
-  return (
-    <Link to={to} onClick={onClick}
-      className="block px-1 py-2 text-sm font-medium"
-      style={{ color: 'var(--color-text-primary)' }}>
-      {label}
-    </Link>
+      <nav aria-label="Sections" className="md:hidden fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t-2" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        {tabs.map(([to, Icon, label, on]) => (
+          <Link key={to} to={to} onClick={() => setMore(false)} aria-current={on ? 'page' : undefined} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold">
+            <span className={`rounded-full px-3 py-1 ${on ? 'block-butter' : ''}`}><Icon className="w-5 h-5" /></span>{label}
+          </Link>
+        ))}
+        <button onClick={() => setMore((o) => !o)} aria-expanded={more} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold cursor-pointer">
+          <span className="rounded-full px-3 py-1">{more ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}</span>More
+        </button>
+      </nav>
+    </>
   );
 }

@@ -10,17 +10,17 @@ export function Button({
   ...props
 }) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-150 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center gap-2 font-bold rounded-full transition-all duration-150 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants = {
     primary:
-      'text-white hover:-translate-y-px active:translate-y-0',
+      'btn3d btn-tomato',
     secondary:
       'border-2 hover:opacity-80',
     ghost:
       'hover:opacity-70 active:opacity-50',
     danger:
-      'text-white hover:-translate-y-px',
+      'text-white hover:-translate-y-px active:translate-y-0',
   };
 
   const sizes = {
@@ -31,7 +31,7 @@ export function Button({
   };
 
   const variantStyles = {
-    primary: { backgroundColor: 'var(--color-brand)', color: '#fff' },
+    primary: {},
     secondary: { borderColor: 'var(--color-brand)', color: 'var(--color-brand)' },
     ghost: { color: 'var(--color-text-secondary)' },
     danger: { backgroundColor: 'var(--color-error)', color: '#fff' },

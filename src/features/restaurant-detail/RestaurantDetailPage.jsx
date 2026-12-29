@@ -1,9 +1,12 @@
 import { useState, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../shared/services/api';
+import { flyToCart } from '../../shared/utils/flyToCart';
+import { todayLabel } from '../../../shared/hours';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, Star, Clock, Bike, Heart, MapPin, Plus,
-  Send, Trash2,
+  Send, Trash2, Users,
 } from 'lucide-react';
 import { fetchRestaurantDetail } from '../restaurants/restaurantService';
 import { addReview, deleteReview } from './menuService';
@@ -27,6 +30,23 @@ export function RestaurantDetailPage() {
   const addItem = useCartStore(s => s.addItem);
   const cartItems = useCartStore(s => s.items);
   const queryClient = useQueryClient();
+  const groupCode = useSearchParams()[0].get('group');
+
+  async function addToGroup(line) {
+    try {
+      const { group } = await api(`/groups/${groupCode}/lines`, { method: 'POST', body: line });
+      queryClient.setQueryData(['group', group.code], group);
+      toast.success('Added to the group basket');
+    } catch (e) { toast.error(e.message); }
+  }
+
+  async function startGroup() {
+    if (!user) { navigate(`/login?next=/restaurant/${id}`); return; }
+    try {
+      const { group } = await api('/groups', { method: 'POST', body: { restaurantId: Number(id) } });
+      navigate(`/group/${group.code}`);
+    } catch (e) { toast.error(e.message); }
+  }
 
   const [activeCategory, setActiveCategory] = useState('');
   const [selectedItem, setSelectedItem] = useState(null);
@@ -82,9 +102,10 @@ export function RestaurantDetailPage() {
     toast(added ? 'Added to favourites' : 'Removed from favourites', { duration: 2000 });
   }
 
-  function handleQuickAdd(item) {
+  function handleQuickAdd(item, from) {
     if (!restaurant.isOpen) { toast.error('This restaurant is closed right now'); return; }
     if (item.variants.length === 0 && item.addons.length === 0) {
+      if (groupCode) { addToGroup({ menuItemId: item.id, qty: 1 }); return; }
       const result = addItem({
         menuItemId: item.id,
         restaurantId: restaurant.id,
@@ -97,6 +118,7 @@ export function RestaurantDetailPage() {
       if (result === 'switched') {
         toast('Cart cleared for the new restaurant', { duration: 3000 });
       } else if (result === 'added') {
+        flyToCart(from, item.image);
         toast.success(`${item.name} added to cart!`, { duration: 2000 });
       }
     } else {
@@ -141,7 +163,7 @@ export function RestaurantDetailPage() {
   return (
     <div style={{ backgroundColor: 'var(--color-bg-primary)' }}>
       {/* ── Hero image ─────────────────────────────────────────────────────── */}
-      <div className="relative h-60 sm:h-96 overflow-hidden">
+      <div className="relative h-56 sm:h-80 overflow-hidden rounded-b-[36px]">
         <img src={restaurant.image} alt={restaurant.name} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-black/20" />
 
@@ -180,16 +202,16 @@ export function RestaurantDetailPage() {
       {/* ── Restaurant info card ────────────────────────────────────────────── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div
-          className="-mt-8 relative z-10 rounded-2xl p-5 sm:p-6 mb-2"
+          className="rise -mt-12 relative z-10 rounded-[28px] p-5 sm:p-7 mb-2"
           style={{
             backgroundColor: 'var(--color-surface)',
             boxShadow: 'var(--shadow-modal)',
-            border: '1px solid var(--color-border)',
+            border: '2px solid var(--color-border)',
           }}
         >
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl sm:text-2xl font-black mb-1" style={{ color: 'var(--color-text-primary)' }}>
+              <h1 className="text-3xl sm:text-4xl font-extrabold mb-1" style={{ color: 'var(--color-text-primary)' }}>
                 {restaurant.name}
               </h1>
               <p className="text-sm mb-3" style={{ color: 'var(--color-text-secondary)' }}>
@@ -199,9 +221,15 @@ export function RestaurantDetailPage() {
               {/* Stats grid */}
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 <Stat icon={Star} iconColor="var(--color-rating)" label={restaurant.reviewCount ? `${restaurant.rating.toFixed(1)} (${restaurant.reviewCount} ${restaurant.reviewCount === 1 ? 'review' : 'reviews'})` : 'No reviews yet'} />
-                <Stat icon={Clock} label={formatDeliveryTime(restaurant.deliveryTimeMins)} />
+                <Stat icon={Clock} label={formatDeliveryTime(restaurant.deliveryTimeMins + restaurant.busyMins)} />
                 <Stat icon={Bike} label={restaurant.deliveryFee === 0 ? 'Free delivery' : `${formatCurrency(restaurant.deliveryFee)} delivery`} />
                 <Stat icon={MapPin} label={restaurant.address} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                <span className="tag">{todayLabel(restaurant.hours)}</span>
+                {restaurant.busyMins > 0 && <span className="tag">Busy: allow {restaurant.busyMins} more minutes</span>}
+                {restaurant.isOpen && !restaurant.openNow && <span className="tag">Closed now, order ahead at checkout</span>}
+                {!groupCode && <button onClick={startGroup} className="chip"><Users className="w-4 h-4" />Start a group order</button>}
               </div>
             </div>
 
@@ -223,9 +251,16 @@ export function RestaurantDetailPage() {
           </p>
         </div>
 
+        {groupCode && (
+          <div className="block-butter rounded-[22px] px-5 py-3 my-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="font-bold">You are adding to a group order. Dishes go to the shared basket.</p>
+            <Link to={`/group/${groupCode}`} className="btn3d btn-ink px-4 py-2 text-sm">Back to the group</Link>
+          </div>
+        )}
+
         {/* ── Tabs ─────────────────────────────────────────────────────────── */}
         <div
-          className="flex border-b mb-6 sticky top-16 z-20 pt-2"
+          className="flex border-b-2 mb-6 sticky top-16 z-20 pt-2"
           style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
         >
           {['menu', 'reviews'].map(tab => (
@@ -323,7 +358,7 @@ export function RestaurantDetailPage() {
                               item={item}
                               cartQty={getItemCartQty(item.id)}
                               isRestaurantOpen={restaurant.isOpen}
-                              onAdd={() => handleQuickAdd(item)}
+                              onAdd={(e) => handleQuickAdd(item, e.currentTarget)}
                               onCustomize={() => (restaurant.isOpen ? setSelectedItem(item) : toast.error('This restaurant is closed right now'))}
                             />
                           ))}
@@ -335,7 +370,7 @@ export function RestaurantDetailPage() {
               )}
             </div>
 
-            <OrderPanel restaurant={restaurant} />
+            {!groupCode && <OrderPanel restaurant={restaurant} />}
           </div>
         ) : (
           /* ── Reviews tab ─────────────────────────────────────────────── */
@@ -379,7 +414,7 @@ export function RestaurantDetailPage() {
                     <div className="flex items-center gap-2">
                       <div
                         className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-                        style={{ backgroundColor: 'var(--color-brand)' }}
+                        style={{ backgroundColor: 'var(--color-brand-solid)' }}
                       >
                         {review.userName.charAt(0)}
                       </div>
@@ -426,6 +461,7 @@ export function RestaurantDetailPage() {
         <AddItemModal
           item={selectedItem}
           restaurant={restaurant}
+          onAdd={groupCode ? addToGroup : undefined}
           onClose={() => setSelectedItem(null)}
         />
       )}
@@ -450,10 +486,10 @@ function MenuItemRow({ item, cartQty, isRestaurantOpen, onAdd, onCustomize }) {
 
   return (
     <div
-      className="flex gap-4 p-4 rounded-2xl transition-all hover:shadow-md"
+      className="lift zoom flex gap-4 p-4 rounded-[22px]" data-reveal=""
       style={{
         backgroundColor: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
+        border: '2px solid var(--color-border)',
       }}
     >
       {/* Item details */}
@@ -487,8 +523,8 @@ function MenuItemRow({ item, cartQty, isRestaurantOpen, onAdd, onCustomize }) {
         {isRestaurantOpen && (
           <button
             onClick={hasVariants ? onCustomize : onAdd}
-            className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-white shadow-lg transition-transform hover:scale-110 active:scale-95"
-            style={{ backgroundColor: 'var(--color-brand)' }}
+            className="absolute -bottom-2 -right-2 btn3d w-9 h-9 flex items-center justify-center text-white cursor-pointer"
+            style={{ backgroundColor: 'var(--color-brand-solid)' }}
             aria-label={`Add ${item.name} to cart`}
           >
             {cartQty > 0 ? (

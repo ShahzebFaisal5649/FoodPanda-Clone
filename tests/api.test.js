@@ -117,6 +117,9 @@ test('a second account cannot see or touch the first one', async () => {
 
 test('reviews need an order, and the rating comes only from real reviews', async () => {
   assert.equal((await rival('POST', `/restaurants/${kitchen.id}/reviews`, { rating: 5, comment: 'Never ordered' })).status, 403);
+  assert.equal((await diner('POST', `/restaurants/${kitchen.id}/reviews`, { rating: 4, comment: 'Not here yet' })).status, 403, 'ordered but not delivered');
+  await db.query("update zestrun.orders set placed_at = now() - interval '3 hours' where id = $1", [order.id - 0]);
+  await db.query("update zestrun.orders set placed_at = now() - interval '3 hours' where restaurant_id = $1 and status <> 'cancelled'", [kitchen.id]);
   assert.equal((await diner('POST', `/restaurants/${kitchen.id}/reviews`, { rating: 4, comment: 'Arrived warm' })).status, 200);
   assert.equal((await diner('POST', `/restaurants/${kitchen.id}/reviews`, { rating: 2, comment: 'Changed my mind' })).status, 200);
   const r = (await guest('GET', `/restaurants/${kitchen.id}`)).data.restaurant;
@@ -125,6 +128,7 @@ test('reviews need an order, and the rating comes only from real reviews', async
 });
 
 test('cancelling works once and only early', async () => {
+  order = (await diner('POST', '/orders', basket())).data.order;
   assert.equal((await diner('POST', `/orders/${order.id}/cancel`)).data.order.status, 'cancelled');
   assert.equal((await diner('POST', `/orders/${order.id}/cancel`)).status, 409);
 });

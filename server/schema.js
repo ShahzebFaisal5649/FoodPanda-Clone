@@ -1,5 +1,5 @@
 // Everything lives in the "zestrun" schema: the database is shared with other apps.
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const SCHEMA = [
   `create table if not exists zestrun.meta (id int primary key, version int not null)`,
@@ -60,4 +60,30 @@ export const SCHEMA = [
      id serial primary key, user_id int not null references zestrun.users(id) on delete cascade, title text not null,
      body text not null default '', link text not null default '', read boolean not null default false,
      created_at timestamptz not null default now())`,
+
+  // Version 2: opening hours, ordering ahead, rewards, group orders and the order help desk.
+  `alter table zestrun.restaurants add column if not exists hours jsonb`,
+  `alter table zestrun.restaurants add column if not exists busy_mins int not null default 0`,
+  `alter table zestrun.orders add column if not exists scheduled_for timestamptz`,
+  `alter table zestrun.orders add column if not exists points_used int not null default 0`,
+  `alter table zestrun.orders add column if not exists credit_used int not null default 0`,
+  `create table if not exists zestrun.group_orders (
+     code text primary key, host_id int not null references zestrun.users(id) on delete cascade,
+     restaurant_id int not null references zestrun.restaurants(id) on delete cascade, status text not null default 'open',
+     locked boolean not null default false, order_id int references zestrun.orders(id) on delete set null,
+     created_at timestamptz not null default now(), expires_at timestamptz not null)`,
+  `create table if not exists zestrun.group_lines (
+     id serial primary key, code text not null references zestrun.group_orders(code) on delete cascade,
+     user_id int not null references zestrun.users(id) on delete cascade, menu_item_id int not null,
+     qty int not null, variant_label text not null default '-', created_at timestamptz not null default now())`,
+  `create table if not exists zestrun.tickets (
+     id serial primary key, order_id int not null unique references zestrun.orders(id) on delete cascade,
+     user_id int not null references zestrun.users(id) on delete cascade,
+     restaurant_id int references zestrun.restaurants(id) on delete set null, reason text not null,
+     status text not null default 'open', credit int not null default 0,
+     created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `create table if not exists zestrun.ticket_messages (
+     id serial primary key, ticket_id int not null references zestrun.tickets(id) on delete cascade,
+     author_id int not null references zestrun.users(id) on delete cascade, from_staff boolean not null default false,
+     body text not null, created_at timestamptz not null default now())`,
 ];

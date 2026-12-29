@@ -43,7 +43,7 @@ export function DeliveryScene({ progress, from }) {
       <div
         ref={hostRef}
         className="relative w-full overflow-hidden rounded-2xl border aspect-[4/3] sm:aspect-[16/10]"
-        style={{ borderColor: 'var(--color-border)', backgroundColor: '#e6dccb' }}
+        style={{ borderColor: 'var(--color-border)', backgroundColor: '#FFF2BF' }}
         role="img"
         aria-label={`Model of the route from ${from}. Rider is ${Math.round(progress * 100)}% of the way.`}
       />

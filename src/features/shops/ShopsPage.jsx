@@ -131,8 +131,8 @@ export function ShopsPage() {
 
       {/* ── Main Content Area ────────────────────────────────────────────── */}
       <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-black" style={{ color: 'var(--color-text-primary)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3 block-butter rounded-[32px] p-5 sm:p-8 rise">
+          <h1 className="text-3xl sm:text-4xl font-extrabold" style={{ color: '#1A1A1A' }}>
             Shops in {city || 'your area'}
           </h1>
           <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -142,7 +142,7 @@ export function ShopsPage() {
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search shops or categories"
                 className="w-full pl-3 pr-10 py-2 rounded-xl text-sm focus:outline-none"
-                style={{ backgroundColor: 'var(--color-bg-secondary)', border: '1.5px solid var(--color-border)', color: 'var(--color-text-primary)' }}
+                style={{ backgroundColor: '#fff', border: '2px solid #fff', color: '#1a1a1a' }}
               />
             </div>
             <button
@@ -166,7 +166,7 @@ export function ShopsPage() {
             style={{ backgroundColor: 'var(--color-brand-light)', borderColor: 'var(--color-brand)' }}
           >
             <div className="flex gap-3">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--color-brand)' }}>
+              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--color-brand-solid)' }}>
                 <Heart className="w-5 h-5 text-white fill-white animate-pulse" />
               </div>
               <div>
@@ -182,7 +182,7 @@ export function ShopsPage() {
                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                   }}
                   className="mt-2.5 px-4 py-1.5 rounded-xl text-xs font-black text-white hover:opacity-90 transition-opacity cursor-pointer"
-                  style={{ backgroundColor: 'var(--color-brand)' }}
+                  style={{ backgroundColor: 'var(--color-brand-solid)' }}
                 >
                   Start exploring
                 </button>

@@ -80,7 +80,7 @@ export function CartDrawer({ isOpen, onClose }) {
       {/* Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40"
+          className="fixed inset-0 z-[52]"
           style={{ backgroundColor: 'var(--color-surface-overlay)' }}
           onClick={onClose}
           aria-hidden="true"
@@ -94,7 +94,7 @@ export function CartDrawer({ isOpen, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label="Your cart"
-        className="fixed top-0 right-0 z-50 h-full w-full max-w-sm flex flex-col"
+        className="fixed top-0 right-0 z-[55] h-full w-full max-w-sm flex flex-col"
         style={{
           backgroundColor: 'var(--color-surface)',
           boxShadow: 'var(--shadow-drawer)',
@@ -193,7 +193,7 @@ export function CartDrawer({ isOpen, onClose }) {
                   type="submit"
                   disabled={promoLoading || !promoInput.trim()}
                   className="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                  style={{ backgroundColor: 'var(--color-brand)' }}
+                  style={{ backgroundColor: 'var(--color-brand-solid)' }}
                 >
                   {promoLoading ? '...' : 'Apply'}
                 </button>
@@ -291,7 +291,7 @@ function CartItem({ item, onQtyChange, onRemove }) {
         <button
           onClick={() => onQtyChange(item.qty + 1)}
           className="w-7 h-7 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
-          style={{ backgroundColor: 'var(--color-brand)', color: '#fff' }}
+          style={{ backgroundColor: 'var(--color-brand-solid)', color: '#fff' }}
           aria-label="Increase quantity"
         >
           <Plus className="w-3.5 h-3.5" />

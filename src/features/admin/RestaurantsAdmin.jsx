@@ -12,6 +12,8 @@ import { img } from '../../shared/utils/img';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { Title, Empty, Dialog, Field, card } from './parts';
 import { PhotoPicker } from './PhotoPicker';
+import { HoursEditor } from './HoursEditor';
+import { todayLabel } from '../../../shared/hours';
 
 const EMPTY = { name: '', image: img('restaurant-dark'), cuisines: '', city: 'Islamabad', priceRange: 2, deliveryTimeMins: 30, deliveryFee: 49, minOrder: 300, address: '', description: '', hasOffers: false };
 export const STATUS_LABEL = { draft: 'Draft', live: 'Published', suspended: 'Suspended' };
@@ -56,9 +58,14 @@ export function RestaurantsAdmin() {
             <div className="min-w-0 flex-1">
               <p className="font-bold truncate">{r.name}</p>
               <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>{r.city} · {r.cuisines.join(', ')} · min {formatCurrency(r.minOrder)}</p>
-              <p className="text-xs font-semibold mt-1" style={{ color: r.status === 'live' ? 'var(--color-success)' : 'var(--color-error)' }}>{STATUS_LABEL[r.status]} · {r.isOpen ? 'Open' : 'Closed'}</p>
+              <p className="text-xs font-semibold mt-1" style={{ color: r.status === 'live' ? 'var(--color-success)' : 'var(--color-error)' }}>{STATUS_LABEL[r.status]} · {r.isOpen ? 'Taking orders' : 'Paused'} · {todayLabel(r.hours)}</p>
+              <label className="mt-1.5 flex items-center gap-2 text-xs font-bold">Busy now?
+                <select className="admin-input !py-1 !text-xs" value={r.busyMins} onChange={(e) => patch(r, { busyMins: Number(e.target.value) }, 'Preparation time updated')}>
+                  <option value={0}>Normal time</option><option value={10}>+10 min</option><option value={20}>+20 min</option><option value={30}>+30 min</option>
+                </select>
+              </label>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2 text-xs font-bold">
-                <button className="cursor-pointer underline" onClick={() => patch(r, { isOpen: !r.isOpen })}>{r.isOpen ? 'Close for now' : 'Open'}</button>
+                <button className="cursor-pointer underline" onClick={() => patch(r, { isOpen: !r.isOpen })}>{r.isOpen ? 'Pause orders' : 'Resume orders'}</button>
                 {r.status === 'draft' && <button className="cursor-pointer underline" style={{ color: 'var(--color-brand)' }} onClick={() => patch(r, { status: 'live' }, `${r.name} is published`)}>Publish</button>}
                 {r.status === 'live' && <button className="cursor-pointer underline" onClick={() => patch(r, { status: 'draft' }, 'Moved to draft')}>Unpublish</button>}
                 {user.isAdmin && <button className="cursor-pointer underline" onClick={() => patch(r, { status: r.status === 'suspended' ? 'draft' : 'suspended' })}>{r.status === 'suspended' ? 'Lift suspension' : 'Suspend'}</button>}
@@ -89,6 +96,7 @@ export function RestaurantsAdmin() {
           </div>
           <Field label="Street address"><input className="admin-input" value={form.address} onChange={set('address')} /></Field>
           <Field label="Description"><textarea rows={3} className="admin-input resize-none" value={form.description} onChange={set('description')} /></Field>
+          {form.id && <HoursEditor value={form.hours} onChange={(hours) => setForm({ ...form, hours })} />}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.hasOffers} onChange={(e) => setForm({ ...form, hasOffers: e.target.checked })} style={{ accentColor: 'var(--color-brand)' }} /> Show the Offers badge</label>
         </Dialog>
       )}

@@ -26,6 +26,12 @@ const PickupPage = page(() => import('./features/restaurants/PickupPage'), 'Pick
 const PantryPage = page(() => import('./features/pantry/PantryPage'), 'PantryPage');
 const ShopsPage = page(() => import('./features/shops/ShopsPage'), 'ShopsPage');
 const ShopDetailPage = page(() => import('./features/shops/ShopDetailPage'), 'ShopDetailPage');
+const GroupStartPage = page(() => import('./features/group/GroupPage'), 'GroupStartPage');
+const GroupPage = page(() => import('./features/group/GroupPage'), 'GroupPage');
+const RewardsPage = page(() => import('./features/rewards/RewardsPage'), 'RewardsPage');
+const HelpPage = page(() => import('./features/help/HelpPage'), 'HelpPage');
+const InsightsAdmin = page(() => import('./features/admin/InsightsAdmin'), 'InsightsAdmin');
+const SupportAdmin = page(() => import('./features/admin/SupportAdmin'), 'SupportAdmin');
 const AccountPage = page(() => import('./features/account/AccountPage'), 'AccountPage');
 const AdminLayout = page(() => import('./features/admin/AdminLayout'), 'AdminLayout');
 const AdminDashboard = page(() => import('./features/admin/AdminDashboard'), 'AdminDashboard');
@@ -59,10 +65,10 @@ function App() {
       <QueryProvider>
         <ThemeProvider>
           <BrowserRouter>
-            <Toaster position="bottom-center" toastOptions={{
+            <Toaster position="bottom-center" containerClassName="toasts" toastOptions={{
               duration: 3500,
-              style: { fontFamily: 'Instrument Sans, sans-serif', fontSize: '14px', borderRadius: '10px', padding: '12px 16px' },
-              success: { iconTheme: { primary: '#B03A18', secondary: '#fff' } },
+              style: { fontFamily: 'Figtree, sans-serif', fontSize: '14px', borderRadius: '10px', padding: '12px 16px' },
+              success: { iconTheme: { primary: '#D7263D', secondary: '#fff' } },
             }} />
             <Suspense fallback={loader}>
               <Routes>
@@ -74,6 +80,10 @@ function App() {
                   <Route path="/shops" element={<ShopsPage />} />
                   <Route path="/shops/:id" element={<ShopDetailPage />} />
                   <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
+                  <Route path="/group" element={<GroupStartPage />} />
+                  <Route path="/group/:code" element={signedIn(<GroupPage />)} />
+                  <Route path="/rewards" element={signedIn(<RewardsPage />)} />
+                  <Route path="/help" element={signedIn(<HelpPage />)} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/signup" element={<SignupPage />} />
                   <Route path="/favorites" element={signedIn(<FavoritesPage />)} />
@@ -89,6 +99,8 @@ function App() {
                   <Route path="restaurants" element={<RestaurantsAdmin />} />
                   <Route path="menu-items" element={<MenuItemsAdmin />} />
                   <Route path="orders" element={<OrdersAdmin />} />
+                  <Route path="insights" element={<InsightsAdmin />} />
+                  <Route path="support" element={<SupportAdmin />} />
                   <Route path="reviews" element={<ReviewsAdmin />} />
                   <Route path="promo-codes" element={<PromoCodesAdmin />} />
                   <Route path="users" element={<UsersAdmin />} />

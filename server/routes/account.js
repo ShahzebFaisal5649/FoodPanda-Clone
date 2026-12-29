@@ -1,5 +1,6 @@
 // A customer's own things. Every query is scoped to the signed-in user.
 import { fail, v, rateLimit } from '../lib.js';
+import { hasReceived } from './catalog.js';
 
 const favouritesOf = async (q, userId) =>
   ({ favorites: (await q('select type, target_id from zestrun.favorites where user_id = $1', [userId])).map((f) => ({ type: f.type, id: f.target_id })) });
@@ -39,8 +40,8 @@ export default [
     const id = v.id(body.id);
     const gone = await db.query('delete from zestrun.favorites where user_id = $1 and type = $2 and target_id = $3 returning 1', [me.id, type, id]);
     if (!gone.length) {
-      const table = type === 'shop' ? 'zestrun.shops' : 'zestrun.restaurants';
-      if (!(await db.query(`select 1 from ${table} where id = $1`, [id])).length) fail(404, 'That place was not found.');
+      const from = type === 'shop' ? 'zestrun.shops where id = $1' : "zestrun.restaurants where id = $1 and status = 'live'";
+      if (!(await db.query(`select 1 from ${from}`, [id])).length) fail(404, 'That place was not found.');
       await db.query('insert into zestrun.favorites (user_id, type, target_id) values ($1,$2,$3) on conflict do nothing', [me.id, type, id]);
     }
     return { added: !gone.length, ...(await favouritesOf(db.query, me.id)) };
@@ -86,8 +87,7 @@ export default [
     const [r] = await db.query('select owner_id, name from zestrun.restaurants where id = $1', [id]);
     if (!r) fail(404, 'Restaurant was not found.');
     if (r.owner_id === me.id) fail(403, 'You cannot review your own kitchen.');
-    const [bought] = await db.query("select 1 from zestrun.orders where user_id = $1 and restaurant_id = $2 and status <> 'cancelled' limit 1", [me.id, id]);
-    if (!bought) fail(403, 'You can review a kitchen after ordering from it.');
+    if (!(await hasReceived(db.query, me.id, id))) fail(403, 'You can review a kitchen after your order from it has arrived.');
     await db.query(
       `insert into zestrun.reviews (restaurant_id, user_id, rating, comment) values ($1,$2,$3,$4)
        on conflict (restaurant_id, user_id) do update set rating = excluded.rating, comment = excluded.comment, reply = '', created_at = now()`,

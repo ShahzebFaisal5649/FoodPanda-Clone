@@ -27,7 +27,7 @@ export function Notifications() {
     <div className="relative">
       <button onClick={toggle} aria-label={`Notifications, ${unread} unread`} className="relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer hover:opacity-70" style={{ color: 'var(--color-text-secondary)' }}>
         <Bell className="w-5 h-5" />
-        {unread > 0 && <span className="pop absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full flex items-center justify-center text-white font-bold" style={{ fontSize: 10, backgroundColor: 'var(--color-brand)' }}>{unread}</span>}
+        {unread > 0 && <span className="pop absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full flex items-center justify-center text-white font-bold" style={{ fontSize: 10, backgroundColor: 'var(--color-brand-solid)' }}>{unread}</span>}
       </button>
       {open && (
         <>

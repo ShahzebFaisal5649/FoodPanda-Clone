@@ -133,13 +133,12 @@ export function PantryPage() {
 
       {/* ── Center Content ──────────────────────────────────────────────── */}
       <div className="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-6 space-y-8 max-w-4xl">
-        <div className="relative overflow-hidden rounded-3xl text-white">
-          <img src={img('supermarket')} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0" style={{ background: 'rgba(24,16,11,.64)' }} />
-          <div className="relative p-6 sm:p-9">
-            <h1 className="text-2xl sm:text-3xl font-extrabold">{MART}</h1>
-            <p className="text-white/80 text-sm mt-1">Fresh basics at your door in about half an hour.</p>
+        <div className="block-butter rounded-[32px] overflow-hidden grid sm:grid-cols-[1.1fr_1fr] rise">
+          <div className="p-6 sm:p-9 self-center">
+            <h1 className="text-4xl font-extrabold">{MART}</h1>
+            <p className="text-sm font-semibold mt-2">Fresh basics at your door in about half an hour.</p>
           </div>
+          <img src={img('supermarket')} alt="" className="w-full h-40 sm:h-full sm:max-h-56 object-cover" />
         </div>
 
         {/* Search Bar */}
@@ -299,7 +298,7 @@ export function PantryPage() {
                       onClick={() => addItem(item)}
                       aria-label={`Add one ${item.name}`}
                       className="w-5 h-5 rounded-full flex items-center justify-center bg-brand text-white hover:opacity-80"
-                      style={{ backgroundColor: 'var(--color-brand)' }}
+                      style={{ backgroundColor: 'var(--color-brand-solid)' }}
                     >
                       <Plus className="w-3 h-3" />
                     </button>
@@ -342,7 +341,7 @@ export function PantryPage() {
       {cartItems.length > 0 && (
         <div
           className="lg:hidden fixed bottom-4 left-4 right-4 z-40 p-4 rounded-2xl flex items-center justify-between text-white shadow-xl"
-          style={{ backgroundColor: 'var(--color-brand)' }}
+          style={{ backgroundColor: 'var(--color-brand-solid)' }}
         >
           <div className="flex flex-col">
             <span className="text-xs opacity-80">{cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}</span>
@@ -425,12 +424,12 @@ function ProductCard({ product }) {
 
   return (
     <div
-      className="w-40 shrink-0 snap-start rounded-2xl border p-3 flex flex-col justify-between h-64 relative group hover:shadow-md transition-shadow"
+      className="w-40 shrink-0 snap-start rounded-[22px] border-2 p-3 flex flex-col justify-between h-64 relative group hover:shadow-md transition-shadow"
       style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
     >
       {/* Discount Badge */}
       {discountPercent > 0 && (
-        <span className="absolute top-2 left-2 z-10 text-[10px] font-black text-white px-2 py-0.5 rounded-md" style={{ backgroundColor: 'var(--color-brand)' }}>
+        <span className="absolute top-2 left-2 z-10 text-[10px] font-black text-white px-2 py-0.5 rounded-md" style={{ backgroundColor: 'var(--color-brand-solid)' }}>
           {discountPercent}% OFF
         </span>
       )}
@@ -500,7 +499,7 @@ function ProductCardGrid({ product }) {
 
   return (
     <div
-      className="rounded-2xl border p-3 flex gap-3 items-center group hover:shadow-sm transition-shadow"
+      className="rounded-[22px] border-2 p-3 flex gap-3 items-center group hover:shadow-sm transition-shadow"
       style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
     >
       <img src={product.image} alt={product.name} className="w-20 h-20 rounded-xl object-cover" />

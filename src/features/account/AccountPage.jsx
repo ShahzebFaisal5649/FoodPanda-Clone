@@ -13,7 +13,7 @@ export const CITIES = ['Islamabad', 'Lahore', 'Karachi', 'Rawalpindi'];
 
 function Panel({ title, children }) {
   return (
-    <section data-reveal="" className="rounded-2xl border p-5 sm:p-6" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}>
+    <section data-reveal="" className="rounded-[26px] border-2 p-5 sm:p-6" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}>
       <h2 className="text-lg font-bold mb-4">{title}</h2>
       {children}
     </section>
@@ -42,7 +42,7 @@ export function AccountPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5">
       <div>
-        <h1 className="text-3xl font-extrabold">Account</h1>
+        <h1 className="text-4xl font-extrabold">Account</h1>
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{user.email}</p>
       </div>
 

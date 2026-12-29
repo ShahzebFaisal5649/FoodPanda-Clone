@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../../shared/services/api';
+import { slots, slotLabel } from '../../../shared/hours';
+import { applyWallet, MIN_REDEEM } from '../../../shared/rewards';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   MapPin, Banknote, Bike, Store, Tag, X, CheckCircle, ChevronRight, Phone,
@@ -19,7 +22,20 @@ import { formatCurrency } from '../../shared/utils/formatCurrency';
 import toast from 'react-hot-toast';
 
 export function CheckoutPage() {
-  const { items, restaurantId, restaurantName, promoCode, clearCart, setPromoCode, removePromoCode } = useCartStore();
+  const cart = useCartStore();
+  // A group checkout takes its dishes from the shared basket and leaves this device's cart alone.
+  const groupCode = useSearchParams()[0].get('group');
+  const { data: group, error: groupError } = useQuery({ queryKey: ['group', groupCode?.toUpperCase()], queryFn: () => api(`/groups/${groupCode}`).then((d) => d.group), enabled: !!groupCode, staleTime: 0, refetchInterval: 5000, retry: false });
+  const [groupPromo, setGroupPromo] = useState(null);
+  const items = !groupCode ? cart.items : group?.status === 'open' ? group.lines.filter((l) => l.price != null).map((l) => ({ menuItemId: l.menuItemId, name: `${l.name} (${l.mine ? 'you' : l.person})`, price: l.price, qty: l.qty, variantLabel: l.variantLabel, lineId: l.id })) : [];
+  const restaurantId = groupCode ? group?.restaurant.id : cart.restaurantId;
+  const restaurantName = groupCode ? group?.restaurant.name : cart.restaurantName;
+  const promoCode = groupCode ? groupPromo : cart.promoCode;
+  const setPromoCode = groupCode ? setGroupPromo : cart.setPromoCode;
+  const removePromoCode = groupCode ? () => setGroupPromo(null) : cart.removePromoCode;
+  const [when, setWhen] = useState('');
+  const [usePoints, setUsePoints] = useState(false);
+  const [useCredit, setUseCredit] = useState(true);
   const { user } = useAuthStore();
   const { address, city } = useLocationStore();
   const { addresses } = useAddresses();
@@ -40,10 +56,18 @@ export function CheckoutPage() {
   const [note, setNote] = useState('');
 
   const restaurant = useRestaurant(restaurantId);
-  const { subtotal, discount, deliveryFee, total } = cartTotals(items, promoCode, restaurant?.deliveryFee ?? 0, deliveryType === 'pickup', tip);
+  const { subtotal, discount, deliveryFee, total: before } = cartTotals(items, promoCode, restaurant?.deliveryFee ?? 0, deliveryType === 'pickup', tip);
+  const { data: wallet } = useQuery({ queryKey: ['wallet', restaurantId], queryFn: () => api(`/rewards/${restaurantId}`).then((d) => d.wallet), enabled: !!restaurantId, staleTime: 0 });
+  // Preview only: the server works the same figures out again from its own records.
+  const { pointsUsed, creditUsed, total } = applyWallet({ subtotal, discount, total: before, tip: deliveryType === 'pickup' ? 0 : tip },
+    { points: usePoints ? wallet?.points : 0, credit: useCredit ? wallet?.credit : 0 });
+  const leadMins = restaurant ? (deliveryType === 'pickup' ? Math.max(10, Math.round(restaurant.deliveryTimeMins / 2)) : restaurant.deliveryTimeMins) + restaurant.busyMins : 30;
+  const times = restaurant ? slots(restaurant.hours, Date.now(), leadMins) : [];
+  const chosen = times.includes(Number(when)) ? Number(when) : restaurant && !restaurant.openNow ? times[0] : null;
   const tipPaid = deliveryType === 'pickup' ? 0 : tip;
   const blocker = !restaurant ? 'Loading restaurant'
     : !restaurant.isOpen ? `${restaurant.name} is closed right now`
+    : !restaurant.openNow && !times.length ? `${restaurant.name} has no open times in the next three days`
     : subtotal < restaurant.minOrder ? `Minimum order is ${formatCurrency(restaurant.minOrder)}`
     : null;
 
@@ -70,11 +94,17 @@ export function CheckoutPage() {
       note: note.trim(),
       tip: tipPaid,
       promoCode: discount > 0 ? promoCode.code : null,
+      scheduledFor: chosen ? new Date(chosen).toISOString() : null,
+      usePoints: pointsUsed > 0,
+      useCredit: creditUsed > 0,
+      groupCode,
       clientKey,
     }),
     onSuccess: ({ id: orderId }) => {
-      clearCart();
+      if (!groupCode) cart.clearCart();
       forgetCatalogue();
+      queryClient.invalidateQueries({ queryKey: ['wallet'] });
+      queryClient.invalidateQueries({ queryKey: ['group'] });
       queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
       toast.success('Order placed');
       navigate(`/order-confirmation/${orderId}`);
@@ -92,6 +122,10 @@ export function CheckoutPage() {
     placeOrder();
   }
 
+  if (groupCode && !group && !groupError) return null;
+  if (groupCode && items.length === 0 && !placingOrder) {
+    return <EmptyState className="min-h-[60vh] justify-center" title="Nothing to check out" text={groupError?.message || 'This group order has no dishes, or it has already been placed.'} action="Back to the group" onAction={() => navigate(`/group/${groupCode}`)} />;
+  }
   if (items.length === 0) {
     return (
       <EmptyState className="min-h-[60vh] justify-center" title="Your cart is empty" text="Add a dish or two and come back to check out." action="Browse restaurants" onAction={() => navigate('/restaurants')} />
@@ -101,7 +135,7 @@ export function CheckoutPage() {
   return (
     <div className="min-h-[calc(100vh-64px)]" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        <h1 className="text-2xl font-black mb-6" style={{ color: 'var(--color-text-primary)' }}>Checkout</h1>
+        <h1 className="text-4xl font-extrabold mb-6" style={{ color: 'var(--color-text-primary)' }}>Checkout</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* ── Left column ──────────────────────────────────────────────── */}
@@ -132,6 +166,22 @@ export function CheckoutPage() {
                 ))}
               </div>
             </Section>
+
+            <Section title="When">
+              <select className="admin-input w-full max-w-xs" value={chosen ?? ''} onChange={(e) => setWhen(e.target.value)} aria-label="Delivery time">
+                {restaurant?.openNow && <option value="">As soon as possible, about {leadMins} min</option>}
+                {times.map((t) => <option key={t} value={t}>{slotLabel(t)}</option>)}
+              </select>
+              {restaurant && !restaurant.openNow && <p className="text-xs mt-1.5 font-semibold">The kitchen is closed right now, so choose a time.</p>}
+            </Section>
+
+            {(wallet?.points > 0 || wallet?.credit > 0 || wallet?.pending > 0) && (
+              <Section title="Rewards at this kitchen">
+                {wallet.credit > 0 && <label className="flex items-center gap-2 text-sm mb-2"><input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} /> Use my {formatCurrency(wallet.credit)} credit</label>}
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={usePoints} disabled={wallet.points < MIN_REDEEM} onChange={(e) => setUsePoints(e.target.checked)} /> Spend my {wallet.points} points{wallet.points < MIN_REDEEM && ` (from ${MIN_REDEEM})`}</label>
+                {wallet.pending > 0 && <p className="text-xs mt-1.5" style={{ color: 'var(--color-text-secondary)' }}>{wallet.pending} more points arrive with orders still on the way.</p>}
+              </Section>
+            )}
 
             {/* Delivery Address */}
             {deliveryType === 'delivery' && (
@@ -264,7 +314,7 @@ export function CheckoutPage() {
               className="rounded-2xl p-5 sticky top-24"
               style={{
                 backgroundColor: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
+                border: '2px solid var(--color-border)',
                 boxShadow: 'var(--shadow-card)',
               }}
             >
@@ -278,7 +328,7 @@ export function CheckoutPage() {
               {/* Items */}
               <div className="space-y-2 mb-4 max-h-48 overflow-y-auto">
                 {items.map((item) => (
-                  <div key={`${item.menuItemId}-${item.variantLabel}`} className="flex justify-between gap-2">
+                  <div key={item.lineId ?? `${item.menuItemId}-${item.variantLabel}`} className="flex justify-between gap-2">
                     <span className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
                       {item.qty}× {item.name}
                       {item.variantLabel && item.variantLabel !== '-' && (
@@ -308,6 +358,8 @@ export function CheckoutPage() {
                   />
                 )}
                 <TotalRow label={deliveryType === 'pickup' ? 'Pickup (Free)' : 'Delivery fee'} value={deliveryFee === 0 ? 'Free' : formatCurrency(deliveryFee)} />
+                {pointsUsed > 0 && <TotalRow label="Points" value={`-${formatCurrency(pointsUsed)}`} valueColor="var(--color-success)" />}
+                {creditUsed > 0 && <TotalRow label="Kitchen credit" value={`-${formatCurrency(creditUsed)}`} valueColor="var(--color-success)" />}
                 {tipPaid > 0 && <TotalRow label="Rider tip" value={formatCurrency(tipPaid)} />}
                 <div className="pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
                   <TotalRow label="Total" value={formatCurrency(total)} bold />
@@ -338,10 +390,10 @@ export function CheckoutPage() {
 function Section({ title, children }) {
   return (
     <div
-      className="rounded-2xl p-5"
+      className="rounded-[24px] p-5"
       style={{
         backgroundColor: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
+        border: '2px solid var(--color-border)',
         boxShadow: 'var(--shadow-card)',
       }}
     >

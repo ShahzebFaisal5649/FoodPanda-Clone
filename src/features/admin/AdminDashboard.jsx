@@ -31,14 +31,14 @@ export function AdminDashboard() {
       )}
       <dl className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         {stats.map(([label, value, format]) => (
-          <div key={label} className="rise rounded-xl border p-4" style={card}>
+          <div key={label} className="rise rounded-[22px] border-2 p-4" style={card}>
             <dt className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>{label}</dt>
             <dd className="text-2xl font-extrabold mt-1" style={{ fontFamily: 'var(--font-display)' }}><CountUp value={value} format={format} /></dd>
           </div>
         ))}
       </dl>
 
-      <section className="rounded-2xl border p-4 sm:p-5" style={card}>
+      <section className="rounded-[24px] border-2 p-4 sm:p-5" style={card}>
         <h2 className="font-bold">Orders, last 14 days</h2>
         {data.days.some((d) => d.orders) ? (
           <>
@@ -49,7 +49,7 @@ export function AdminDashboard() {
         ) : <p className="text-sm py-8 text-center" style={{ color: 'var(--color-text-secondary)' }}>The chart fills in with your first order.</p>}
       </section>
 
-      <section className="rounded-2xl border p-4 sm:p-5" style={card}>
+      <section className="rounded-[24px] border-2 p-4 sm:p-5" style={card}>
         <div className="flex justify-between gap-3 mb-2">
           <h2 className="font-bold">Latest orders</h2>
           <Link to="/admin/orders" className="text-sm font-bold" style={{ color: 'var(--color-brand)' }}>All orders</Link>

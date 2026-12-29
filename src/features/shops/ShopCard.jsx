@@ -29,7 +29,7 @@ export function ShopCard({ shop }) {
       tabIndex={0}
       onClick={() => navigate(`/shops/${shop.id}`)}
       onKeyDown={(e) => e.key === 'Enter' && navigate(`/shops/${shop.id}`)}
-      className="cursor-pointer group relative rounded-2xl overflow-hidden border transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
+      className="cursor-pointer group relative lift rounded-[24px] overflow-hidden border-2"
       style={{
         backgroundColor: 'var(--color-surface)',
         borderColor: 'var(--color-border)',
@@ -56,7 +56,7 @@ export function ShopCard({ shop }) {
         {shop.hasOffers && (
           <span
             className="absolute top-2.5 left-28 px-2.5 py-0.5 rounded-lg text-[10px] font-black text-white"
-            style={{ backgroundColor: 'var(--color-brand)' }}
+            style={{ backgroundColor: 'var(--color-brand-solid)' }}
           >
             OFFERS
           </span>

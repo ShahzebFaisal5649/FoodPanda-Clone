@@ -45,7 +45,7 @@ export function ShopDetailPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div className="rounded-2xl p-6 mb-6 border" style={card}>
+      <div className="rounded-[28px] p-6 mb-6 border-2" style={card}>
         <h1 className="text-2xl font-extrabold mb-1">{shop.name}</h1>
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
           {shop.shopType} · {shop.city} · about {shop.deliveryTimeMins} min
@@ -56,7 +56,7 @@ export function ShopDetailPage() {
         {shelf.map((p) => {
           const qty = items.find((i) => i.id === p.id)?.qty ?? 0;
           return (
-            <div key={p.id} data-reveal="" className="lift border rounded-xl p-3" style={card}>
+            <div key={p.id} data-reveal="" className="lift border-2 rounded-[22px] p-3" style={card}>
               <img src={p.image} alt={p.name} className="w-full aspect-[4/3] object-cover rounded-lg mb-3" />
               <h3 className="font-bold text-sm">{p.name}</h3>
               <p className="text-sm font-bold my-2" style={{ color: 'var(--color-brand)' }}>{formatCurrency(p.price)}</p>
@@ -75,7 +75,7 @@ export function ShopDetailPage() {
       </div>
 
       {items.length > 0 && (
-        <Link to="/pantry" className="sticky bottom-4 mt-6 block text-center rounded-2xl p-4 font-bold text-white" style={{ backgroundColor: 'var(--color-brand)' }}>
+        <Link to="/pantry" className="sticky bottom-4 mt-6 block text-center rounded-2xl p-4 font-bold text-white" style={{ backgroundColor: 'var(--color-brand-solid)' }}>
           Review pantry basket · {formatCurrency(total)}
         </Link>
       )}

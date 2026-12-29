@@ -4,9 +4,12 @@ import { fetchRestaurants, fetchAllCuisines } from './restaurantService';
 import { RestaurantCard } from './RestaurantCard';
 import { RestaurantCardSkeleton } from './RestaurantCardSkeleton';
 import { FiltersSidebar } from './FiltersSidebar';
+import { Scene3D } from '../../shared/three/Scene3D';
 import { img } from '../../shared/utils/img';
 import { useLocationStore } from '../../shared/store/useLocationStore';
 import { SlidersHorizontal } from 'lucide-react';
+
+const loadCity = () => import('../../shared/three/cityScene').then((m) => m.createCityScene);
 
 export function PickupPage() {
   const [showSidebar, setShowSidebar] = useState(false);
@@ -41,13 +44,13 @@ export function PickupPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div className="relative overflow-hidden rounded-3xl mb-8 text-white">
-        <img src={img('dining-hall')} alt="" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0" style={{ background: 'rgba(24,16,11,.64)' }} />
-        <div className="relative p-8 sm:p-12">
-          <h2 className="text-3xl font-extrabold">Skip the queue</h2>
-          <p className="mt-1 text-white/80">Order ahead, walk in and collect. No delivery fee on pickup.</p>
+      <div className="block-butter rounded-[32px] overflow-hidden mb-8 grid md:grid-cols-[1fr_1.2fr] items-center rise">
+        <div className="p-7 sm:p-10">
+          <h2 className="text-4xl font-extrabold">Skip the queue</h2>
+          <p className="mt-2 font-semibold">Order ahead, walk in and collect. No delivery fee on pickup.</p>
         </div>
+        <Scene3D load={loadCity} className="h-60 md:h-72" label="A model of city blocks with kitchens and riders"
+          fallback={<img src={img('dining-hall')} alt="" className="w-full h-60 md:h-72 object-cover" />} />
       </div>
 
       <div className="flex items-center justify-between mb-6">

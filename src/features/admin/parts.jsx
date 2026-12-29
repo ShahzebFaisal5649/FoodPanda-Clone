@@ -7,7 +7,7 @@ export function Title({ children, note, action }) {
   return (
     <div className="flex items-start justify-between flex-wrap gap-3">
       <div>
-        <h1 className="text-2xl font-extrabold">{children}</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold">{children}</h1>
         {note && <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{note}</p>}
       </div>
       {action}

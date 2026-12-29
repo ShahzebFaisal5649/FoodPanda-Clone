@@ -1,6 +1,12 @@
 // Public browsing.
-import { fail, v, RATED, restaurantOut, itemOut, promoOut } from '../lib.js';
+import { fail, v, rateLimit, RATED, restaurantOut, itemOut, promoOut, orderOut } from '../lib.js';
 import { findPromo } from './orders.js';
+import { liveState } from '../../shared/tracking.js';
+
+// Reviews are for food that has arrived, not for an order that was only placed.
+export const hasReceived = async (q, userId, restaurantId) =>
+  (await q('select * from zestrun.orders where user_id = $1 and restaurant_id = $2 order by id desc limit 50', [userId, restaurantId]))
+    .some((o) => liveState(orderOut(o)).status === 'delivered');
 
 const PROMO_COLUMNS = "id, code, discount_type, value, min_order_value, description, is_active, to_char(expires_at, 'YYYY-MM-DD') as expires";
 
@@ -25,8 +31,7 @@ export default [
        join zestrun.users u on u.id = v.user_id where v.restaurant_id = $1 order by v.created_at desc limit 100`, [id]);
     let canReview = false;
     if (me) {
-      const [bought] = await db.query("select 1 from zestrun.orders where user_id = $1 and restaurant_id = $2 and status <> 'cancelled' limit 1", [me.id, id]);
-      canReview = !!bought;
+      canReview = await hasReceived(db.query, me.id, id);
     }
     return {
       restaurant: restaurantOut(row), items: items.map(itemOut), canReview,
@@ -50,5 +55,8 @@ export default [
     promos: (await db.query(`select ${PROMO_COLUMNS} from zestrun.promo_codes where is_active and expires_at >= current_date order by id limit 6`)).map(promoOut),
   }), { public: true }],
 
-  ['POST', '/promos/check', async ({ db, body }) => ({ promo: await findPromo(db.query, body.code, v.int(body.subtotal, 'Subtotal')) }), { public: true }],
+  ['POST', '/promos/check', async ({ db, body, ip }) => {
+    await rateLimit(db, `promo:${ip}`, 30, 900); // codes are not for guessing
+    return { promo: await findPromo(db.query, body.code, v.int(body.subtotal, 'Subtotal')) };
+  }, { public: true }],
 ];

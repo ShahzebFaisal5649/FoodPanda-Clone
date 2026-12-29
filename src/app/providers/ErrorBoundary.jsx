@@ -38,7 +38,7 @@ export class ErrorBoundary extends Component {
             <button
               onClick={() => window.location.reload()}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-white"
-              style={{ backgroundColor: 'var(--color-brand)' }}
+              style={{ backgroundColor: 'var(--color-brand-solid)' }}
             >
               <RefreshCw className="w-4 h-4" />
               Reload app

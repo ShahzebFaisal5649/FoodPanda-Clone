@@ -9,6 +9,15 @@ import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { Title, Empty, card } from './parts';
+import { slotLabel } from '../../../shared/hours';
+
+function printTicket(el) {
+  el.classList.add('ticket');
+  document.body.classList.add('printing-ticket');
+  window.print();
+  document.body.classList.remove('printing-ticket');
+  el.classList.remove('ticket');
+}
 
 export function OrdersAdmin() {
   const client = useQueryClient();
@@ -43,7 +52,8 @@ export function OrdersAdmin() {
       {list.map((o) => {
         const steps = stepsFor(o);
         return (
-          <article key={o.id} className="rise rounded-2xl border p-4 sm:p-5" style={card}>
+          <article key={o.id} className="rise rounded-[24px] border-2 p-4 sm:p-5" style={card}>
+            {o.scheduledFor && <p className="tag mb-2">Booked for {slotLabel(new Date(o.scheduledFor).getTime(), now)}</p>}
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-bold">#{o.id} · {o.restaurantName}</p>
@@ -56,10 +66,11 @@ export function OrdersAdmin() {
             </ul>
             <p className="mt-2 text-sm">{o.customerName} · <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a> · {o.address}</p>
             {o.note && <p className="mt-1 text-sm"><strong>Note:</strong> {o.note}</p>}
+            <button className="chip mt-3 no-print" onClick={(e) => printTicket(e.currentTarget.closest('article'))}>Print ticket</button>
             {!closed(o) && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2 no-print">
                 {ORDER_STATUS_STEPS.map((s, i) => STAGES.indexOf(o.live) < i && (
-                  <button key={s.key} disabled={isPending} onClick={() => mutate({ id: o.id, status: s.key })} className="press rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer" style={{ borderColor: 'var(--color-border-strong)', ...(i === STAGES.indexOf(o.live) + 1 && { backgroundColor: 'var(--color-brand)', borderColor: 'var(--color-brand)', color: '#fff' }) }}>{steps[i].label}</button>
+                  <button key={s.key} disabled={isPending} onClick={() => mutate({ id: o.id, status: s.key })} className="press rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer" style={{ borderColor: 'var(--color-border-strong)', ...(i === STAGES.indexOf(o.live) + 1 && { backgroundColor: 'var(--color-brand-solid)', borderColor: 'var(--color-brand)', color: '#fff' }) }}>{steps[i].label}</button>
                 ))}
                 <button disabled={isPending} onClick={() => window.confirm(`Cancel order #${o.id}?`) && mutate({ id: o.id, status: 'cancelled' })} className="rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer" style={{ color: 'var(--color-error)' }}>Cancel order</button>
               </div>

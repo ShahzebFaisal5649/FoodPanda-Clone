@@ -12,6 +12,7 @@ import { Button } from '../../shared/components/Button';
 import { useReorder } from './useReorder';
 import { STEP_ICONS } from './stepIcons';
 import { Printer, RotateCcw } from 'lucide-react';
+import { slotLabel } from '../../../shared/hours';
 
 const loadBag = () => import('../../shared/three/bagScene').then((m) => m.createBagScene);
 
@@ -164,7 +165,10 @@ export function OrderConfirmationPage() {
           </div>
           <div className="pt-3 border-t space-y-1.5" style={{ borderColor: 'var(--color-border)' }}>
             <SummaryRow label="Subtotal" value={formatCurrency(order.subtotal)} />
-            {order.discount > 0 && (
+            {order.pointsUsed > 0 && <SummaryRow label="Points" value={`-${formatCurrency(order.pointsUsed)}`} valueColor="var(--color-success)" />}
+              {order.creditUsed > 0 && <SummaryRow label="Kitchen credit" value={`-${formatCurrency(order.creditUsed)}`} valueColor="var(--color-success)" />}
+              {order.scheduledFor && <SummaryRow label="Booked for" value={slotLabel(new Date(order.scheduledFor).getTime())} />}
+              {order.discount > 0 && (
               <SummaryRow label="Discount" value={`-${formatCurrency(order.discount)}`} valueColor="var(--color-success)" />
             )}
             <SummaryRow label="Delivery fee" value={order.deliveryFee === 0 ? 'Free' : formatCurrency(order.deliveryFee)} />

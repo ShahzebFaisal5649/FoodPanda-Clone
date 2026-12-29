@@ -6,7 +6,7 @@ import { Button } from '../../shared/components/Button';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import toast from 'react-hot-toast';
 
-export function AddItemModal({ item, restaurant, onClose }) {
+export function AddItemModal({ item, restaurant, onClose, onAdd }) {
   // Build initial variant selections
   const [variantSelections, setVariantSelections] = useState(() => {
     const init = {};
@@ -61,6 +61,13 @@ export function AddItemModal({ item, restaurant, onClose }) {
       ? ` + ${selectedAddons.map(a => a.name).join(', ')}`
       : '';
     const fullLabel = `${variantLabel}${addonLabel}`;
+
+    // In a group order the dish goes to the shared basket instead of this device's cart.
+    if (onAdd) {
+      onAdd({ menuItemId: item.id, variantLabel: fullLabel, qty });
+      onClose();
+      return;
+    }
 
     const result = addItem({
       menuItemId: item.id,
@@ -215,7 +222,7 @@ export function AddItemModal({ item, restaurant, onClose }) {
             <button
               onClick={() => setQty(q => q + 1)}
               className="w-9 h-9 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
-              style={{ backgroundColor: 'var(--color-brand)', color: '#fff' }}
+              style={{ backgroundColor: 'var(--color-brand-solid)', color: '#fff' }}
             >
               <Plus className="w-4 h-4" />
             </button>

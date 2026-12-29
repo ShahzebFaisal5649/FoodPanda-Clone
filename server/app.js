@@ -5,9 +5,12 @@ import auth from './routes/auth.js';
 import catalog from './routes/catalog.js';
 import account from './routes/account.js';
 import orders from './routes/orders.js';
-import manage from './routes/manage.js';
+import manage, { insightRoutes } from './routes/manage.js';
+import groups from './routes/groups.js';
+import support from './routes/support.js';
+import rewards from './routes/rewards.js';
 
-const routes = [auth, catalog, account, orders, manage].flat().map(([method, path, handler, opts = {}]) => ({
+const routes = [auth, catalog, account, orders, manage, groups, support, rewards, insightRoutes].flat().map(([method, path, handler, opts = {}]) => ({
   method, handler, public: !!opts.public,
   keys: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]),
   regex: new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`),

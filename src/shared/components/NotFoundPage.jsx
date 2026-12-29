@@ -16,7 +16,7 @@ export function NotFoundPage() {
       <Link
         to="/"
         className="px-6 py-3 rounded-xl font-semibold text-white transition-opacity hover:opacity-90"
-        style={{ backgroundColor: 'var(--color-brand)' }}
+        style={{ backgroundColor: 'var(--color-brand-solid)' }}
       >
         Back to Home
       </Link>

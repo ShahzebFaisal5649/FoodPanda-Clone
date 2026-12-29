@@ -2,10 +2,13 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '../auth/store/useAuthStore';
 import { fetchOrderById, cancelOrder, stepsFor, getStatusIndex, etaLabel } from './orderService';
 import { liveState, canCancel } from '../../../shared/tracking';
 import { useNow } from './useLiveOrders';
 import { DeliveryScene } from './DeliveryScene';
+import { ReportProblem } from '../help/ReportProblem';
+import { slotLabel } from '../../../shared/hours';
 import { STEP_ICONS } from './stepIcons';
 import { formatCurrency } from '../../shared/utils/formatCurrency';
 import { formatDateTime } from '../../shared/utils/formatTime';
@@ -16,6 +19,7 @@ export function OrderTrackingPage() {
 
   const queryClient = useQueryClient();
   const now = useNow();
+  const user = useAuthStore((s) => s.user);
 
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', id],
@@ -84,21 +88,25 @@ export function OrderTrackingPage() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         {/* Live status banner */}
         <div
-          className="rounded-2xl p-6 flex items-center gap-5"
+          className="rounded-[28px] p-6 flex items-center gap-5"
           style={{
-            background: 'var(--color-brand)',
+            background: 'var(--color-brand-solid)',
             color: '#fff',
           }}
         >
-          <CurrentIcon className="w-9 h-9 shrink-0" aria-hidden="true" />
+          <CurrentIcon className="bob w-10 h-10 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-bold text-lg">{currentStep.label}</p>
             <p className="text-sm opacity-85 mt-0.5">{currentStep.desc}</p>
           </div>
-          {!cancelled && order.auto && live.etaSec > 0 && (
+          {!cancelled && order.auto && live.etaSec > 0 && !(order.scheduledFor && live.status === 'placed') && (
             <p className="ml-auto text-right shrink-0"><span className="block text-2xl font-black tabular-nums">{etaLabel(live.etaSec)}</span><span className="text-xs opacity-80">estimated</span></p>
           )}
         </div>
+
+        {!cancelled && order.scheduledFor && live.status !== 'delivered' && (
+          <p className="block-butter rounded-2xl px-5 py-3 font-bold">Booked for {slotLabel(new Date(order.scheduledFor).getTime(), now)}. Cooking starts in time for that slot.</p>
+        )}
 
         {!cancelled && !pickup && <DeliveryScene progress={live.ride} from={order.restaurantName} />}
 
@@ -114,12 +122,14 @@ export function OrderTrackingPage() {
           </button>
         )}
 
+        {!cancelled && user && order.userId === user.id && <ReportProblem orderId={order.id} />}
+
         {/* Step tracker */}
         <div
           className="rounded-2xl p-6"
           style={{
             backgroundColor: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
+            border: '2px solid var(--color-border)',
           }}
         >
           <div className="flex items-center justify-between">
@@ -142,7 +152,7 @@ export function OrderTrackingPage() {
                     className="relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-lg transition-all"
                     style={{
                       backgroundColor: done ? 'var(--color-brand)' : 'var(--color-bg-tertiary)',
-                      boxShadow: active ? '0 0 0 4px rgba(176,58,24,0.25)' : 'none',
+                      boxShadow: active ? '0 0 0 4px rgba(215,38,61,0.25)' : 'none',
                     }}
                   >
                     <StepIcon step={step.key} done={done} />
@@ -168,7 +178,7 @@ export function OrderTrackingPage() {
           className="rounded-2xl p-5"
           style={{
             backgroundColor: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
+            border: '2px solid var(--color-border)',
           }}
         >
           <div className="flex items-start gap-3">
@@ -198,7 +208,7 @@ export function OrderTrackingPage() {
           className="rounded-2xl p-5"
           style={{
             backgroundColor: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
+            border: '2px solid var(--color-border)',
           }}
         >
           <h2 className="text-sm font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>Your Order</h2>
@@ -214,6 +224,10 @@ export function OrderTrackingPage() {
               </div>
             ))}
           </div>
+          {[['Discount', order.discount], ['Points', order.pointsUsed], ['Kitchen credit', order.creditUsed]].map(([label, n]) => n > 0 && (
+            <div key={label} className="flex justify-between text-sm mt-2" style={{ color: 'var(--color-success)' }}><span>{label}</span><span>-{formatCurrency(n)}</span></div>
+          ))}
+          {order.deliveryFee > 0 && <div className="flex justify-between text-sm mt-2" style={{ color: 'var(--color-text-secondary)' }}><span>Delivery fee</span><span>{formatCurrency(order.deliveryFee)}</span></div>}
           {order.tip > 0 && (
             <div className="flex justify-between text-sm mt-2" style={{ color: 'var(--color-text-secondary)' }}>
               <span>Rider tip</span><span>{formatCurrency(order.tip)}</span>

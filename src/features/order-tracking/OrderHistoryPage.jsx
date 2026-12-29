@@ -10,6 +10,7 @@ import { formatDateTime } from '../../shared/utils/formatTime';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { useReorder } from './useReorder';
+import { slotLabel } from '../../../shared/hours';
 
 const STATUS_COLORS = {
   placed: { bg: 'var(--color-info-bg)', text: 'var(--color-info)' },
@@ -47,7 +48,7 @@ export function OrderHistoryPage() {
       style={{ backgroundColor: 'var(--color-bg-secondary)' }}
     >
       <div className="max-w-2xl mx-auto px-4 sm:px-6">
-        <h1 className="text-2xl font-black mb-6" style={{ color: 'var(--color-text-primary)' }}>
+        <h1 className="text-4xl font-extrabold mb-6" style={{ color: 'var(--color-text-primary)' }}>
           My Orders
         </h1>
 
@@ -65,10 +66,10 @@ export function OrderHistoryPage() {
                 <div key={order.id} data-reveal="">
                 <Link
                   to={`/order-tracking/${order.id}`}
-                  className="block rounded-2xl p-5 transition-all hover:-translate-y-0.5"
+                  className="lift block rounded-[24px] p-5"
                   style={{
                     backgroundColor: 'var(--color-surface)',
-                    border: '1px solid var(--color-border)',
+                    border: '2px solid var(--color-border)',
                     boxShadow: 'var(--shadow-card)',
                   }}
                 >
@@ -100,6 +101,7 @@ export function OrderHistoryPage() {
                     <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
                       <Clock className="w-3.5 h-3.5" />
                       {order.deliveryType === 'pickup' ? 'Pickup' : 'Delivery'}
+                      {order.scheduledFor && status === 'placed' && `, booked for ${slotLabel(new Date(order.scheduledFor).getTime(), now)}`}
                     </span>
                     <span className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
                       {formatCurrency(order.total)}

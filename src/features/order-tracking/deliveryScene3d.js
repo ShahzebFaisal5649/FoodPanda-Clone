@@ -1,22 +1,24 @@
 import {
   BoxGeometry, CanvasTexture, CapsuleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
-  MeshStandardMaterial, PerspectiveCamera, PCFShadowMap, Scene, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
+  MeshStandardMaterial, PerspectiveCamera, PCFSoftShadowMap, Scene, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
   TorusGeometry, Vector3, WebGLRenderer,
 } from 'three';
+import { ACESFilmicToneMapping, PMREMGenerator } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BLOCKS, LENGTHS, POINTS, TOTAL, pointAt } from './route';
 
 const SCALE = 1 / 30;
 const world = (x, y) => new Vector3((x - 300) * SCALE, 0, (y - 160) * SCALE);
-const BRAND = 0xb03a18;
+const BRAND = 0xd7263d;
 
 function label(text) {
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d');
-  const font = '700 40px "Instrument Sans", sans-serif';
+  const font = '700 40px "Figtree", sans-serif';
   g.font = font;
   canvas.width = Math.ceil(g.measureText(text).width) + 40;
   canvas.height = 64;
-  g.fillStyle = '#211b15';
+  g.fillStyle = '#1a1a1a';
   g.fillRect(0, 0, canvas.width, 64);
   g.font = font;
   g.fillStyle = '#fff';
@@ -34,26 +36,32 @@ function label(text) {
 export function createDeliveryScene(host, { from, progress }) {
   const renderer = new WebGLRenderer({ antialias: true }); // throws without WebGL
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0xe6dccb);
+  renderer.setClearColor(0xfff2bf);
+  renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.type = PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.style.cssText = 'position:absolute;inset:0;touch-action:pan-y;cursor:grab';
   host.append(canvas);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1.6, 0.1, 200);
-  scene.add(new HemisphereLight(0xfff6e6, 0x8a7a66, 1.6));
+  const pmrem = new PMREMGenerator(renderer);
+  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = environment.texture;
+  scene.environmentIntensity = 0.5;
+  scene.add(new HemisphereLight(0xffffff, 0xb9a78c, 0.8));
   const sun = new DirectionalLight(0xffffff, 2);
   sun.position.set(-8, 14, 6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 10, bottom: -10 });
   scene.add(sun);
 
   const materials = new Map();
   const paint = (color) => {
-    if (!materials.has(color)) materials.set(color, new MeshStandardMaterial({ color, roughness: 0.85 }));
+    if (!materials.has(color)) materials.set(color, new MeshStandardMaterial({ color, roughness: 0.6 }));
     return materials.get(color);
   };
   const add = (geometry, color, x, y, z, parent = scene) => {
@@ -65,10 +73,10 @@ export function createDeliveryScene(host, { from, progress }) {
   };
   const box = (w, h, d, color, x, y, z, parent) => add(new BoxGeometry(w, h, d), color, x, y, z, parent);
 
-  box(21, 0.4, 10.6, 0xd8ccb6, 0, -0.22, 0);
+  box(21, 0.4, 10.6, 0xf1ede4, 0, -0.22, 0);
 
   // Buildings, set back from the kerb.
-  const tones = [0xf7f1e6, 0xe9d9c0, 0xcdb79a, 0xb9a58c, 0xf0e4d0];
+  const tones = [0xffffff, 0xf6f1e7, 0xffd23f, 0xe4ded2, 0xfbf7ee];
   BLOCKS.forEach(([x, y, w, h], i) => {
     const centre = world(x + w / 2, y + h / 2);
     const width = w * SCALE - 0.3;
@@ -84,7 +92,7 @@ export function createDeliveryScene(host, { from, progress }) {
     const b = world(...end);
     const length = a.distanceTo(b);
     const flat = a.x === b.x;
-    box(flat ? 0.5 : length + 0.5, 0.04, flat ? length + 0.5 : 0.5, 0x6d6459, (a.x + b.x) / 2, 0.01, (a.z + b.z) / 2);
+    box(flat ? 0.5 : length + 0.5, 0.04, flat ? length + 0.5 : 0.5, 0x3a3836, (a.x + b.x) / 2, 0.01, (a.z + b.z) / 2);
     const done = box(flat ? 0.16 : 1, 0.04, flat ? 1 : 0.16, BRAND, a.x, 0.045, a.z);
     return { done, a, b, length, flat };
   });
@@ -95,9 +103,9 @@ export function createDeliveryScene(host, { from, progress }) {
   shop.position.set(start.x - 0.75, 0, start.z + 0.15);
   scene.add(shop);
   box(1, 1, 1.1, BRAND, 0, 0.5, 0, shop);
-  box(1.1, 0.14, 1.2, 0x211b15, 0, 1.07, 0, shop);
-  for (let i = 0; i < 6; i++) box(0.3, 0.05, 0.18, i % 2 ? 0xffffff : 0xf2b233, 0.62, 0.68, -0.45 + i * 0.18, shop);
-  box(0.02, 0.42, 0.3, 0x211b15, 0.51, 0.22, 0, shop);
+  box(1.1, 0.14, 1.2, 0x1a1a1a, 0, 1.07, 0, shop);
+  for (let i = 0; i < 6; i++) box(0.3, 0.05, 0.18, i % 2 ? 0xffffff : 0xffd23f, 0.62, 0.68, -0.45 + i * 0.18, shop);
+  box(0.02, 0.42, 0.3, 0x1a1a1a, 0.51, 0.22, 0, shop);
 
   // Home at the end: pitched roof and door.
   const end = world(...POINTS[POINTS.length - 1]);
@@ -118,10 +126,10 @@ export function createDeliveryScene(host, { from, progress }) {
   // Scooter and rider, built facing +x.
   const rider = new Group();
   scene.add(rider);
-  for (const x of [-0.3, 0.32]) add(new TorusGeometry(0.14, 0.055, 8, 16), 0x211b15, x, 0.19, 0, rider);
+  for (const x of [-0.3, 0.32]) add(new TorusGeometry(0.14, 0.055, 8, 16), 0x1a1a1a, x, 0.19, 0, rider);
   box(0.55, 0.13, 0.22, BRAND, -0.02, 0.28, 0, rider);
   box(0.08, 0.42, 0.24, BRAND, 0.27, 0.42, 0, rider);
-  box(0.3, 0.3, 0.32, 0xf2b233, -0.32, 0.55, 0, rider);
+  box(0.3, 0.3, 0.32, 0xffd23f, -0.32, 0.55, 0, rider);
   add(new CapsuleGeometry(0.11, 0.2, 4, 8), 0x2f4a5a, 0, 0.58, 0, rider).rotation.z = -0.25;
   add(new SphereGeometry(0.12, 12, 10), 0xffffff, 0.07, 0.87, 0, rider);
   rider.scale.setScalar(1.25);
@@ -196,6 +204,8 @@ export function createDeliveryScene(host, { from, progress }) {
       sizes.disconnect();
       onScreen.disconnect();
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+      environment.dispose();
+      pmrem.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

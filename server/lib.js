@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { isOpenAt } from '../shared/hours.js';
 
 const scryptAsync = promisify(scrypt);
 
@@ -105,7 +106,7 @@ export const notify = (q, userId, title, body = '', link = '') =>
 export const restaurantOut = (r) => ({
   id: r.id, name: r.name, cuisines: r.cuisines, city: r.city, priceRange: r.price_range, description: r.description,
   image: r.image, deliveryTimeMins: r.delivery_time_mins, deliveryFee: r.delivery_fee, minOrder: r.min_order, address: r.address,
-  hasOffers: r.has_offers, isOpen: r.is_open, status: r.status, partner: r.owner_id != null,
+  hasOffers: r.has_offers, isOpen: r.is_open, hours: r.hours, busyMins: r.busy_mins, openNow: r.is_open && isOpenAt(r.hours), status: r.status, partner: r.owner_id != null,
   rating: r.rating == null ? 0 : Number(r.rating), reviewCount: r.review_count ?? 0,
 });
 
@@ -124,6 +125,7 @@ export const orderOut = (o) => ({
   customerName: o.customer_name, phone: o.phone, items: o.items, subtotal: o.subtotal, discount: o.discount,
   deliveryFee: o.delivery_fee, tax: o.tax, tip: o.tip, total: o.total, promoCode: o.promo_code, deliveryType: o.delivery_type,
   address: o.address, note: o.note, status: o.status, auto: o.auto, etaMins: o.eta_mins, placedAt: o.placed_at, statusAt: o.status_at,
+  scheduledFor: o.scheduled_for, pointsUsed: o.points_used, creditUsed: o.credit_used,
   paymentMethod: 'cod',
 });
 

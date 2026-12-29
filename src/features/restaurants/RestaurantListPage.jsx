@@ -65,11 +65,11 @@ export function RestaurantListPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-extrabold">Order in {selectedCity}</h1>
+      <div className="mb-8 block-butter rounded-[32px] p-6 sm:p-10 rise">
+        <h1 className="text-4xl sm:text-5xl font-extrabold">Order in {selectedCity}</h1>
         <div className="relative mt-4 max-w-xl">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: 'var(--color-text-muted)' }} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search restaurants and dishes" placeholder="Dish, restaurant or cuisine" className="input-base w-full py-3 pl-11 pr-3 text-sm" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search restaurants and dishes" placeholder="Dish, restaurant or cuisine" className="input-base w-full py-3 pl-11 pr-3 text-sm !rounded-full" />
         </div>
       </div>
       <Categories

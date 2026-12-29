@@ -24,7 +24,7 @@ export function MainLayout() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--color-bg-primary)' }}>
+    <div className="min-h-screen flex flex-col has-tabbar" style={{ backgroundColor: 'var(--color-bg-primary)' }}>
       <Header onCartOpen={() => setCartOpen(true)} onSearchOpen={() => setSearchOpen(true)} />
       <main className="flex-1">
         <div key={pathname} className="page-in"><Outlet /></div>

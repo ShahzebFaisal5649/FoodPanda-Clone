@@ -1,66 +1,87 @@
-// The home page meal: a burger, fries and a drink on a tray. The burger drops in layer by layer,
-// opens up as the page scrolls (or when pointed at), and the tray turns by dragging.
-import { Group, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry } from 'three';
+// The home page table: photoscanned dishes on a wooden top, lit by a photographed room.
+// The camera drifts, follows the pointer, can be dragged round and moves in as the page scrolls.
+import { Color, Fog, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { createStage } from './stage';
-import { burger, cup, fries, tomatoBall } from './food';
+import { contactShadow, loadModel, loadTexture } from './models';
+
+export const NIGHT = 0x15100d;
 
 export function createFoodScene(host) {
-  const stage = createStage(host, { fov: 28, shadow: 7, exposure: 1.05 });
-  const { add, scene, camera } = stage;
-  const meal = new Group();
-  scene.add(meal);
-  stage.floor(30, 0.16, -0.22);
+  const stage = createStage(host, { fov: 30, shadow: 9, background: NIGHT, exposure: 0.92, room: '/3d/room.hdr', roomIntensity: 0.8 });
+  const { scene, camera, sun, sky } = stage;
+  scene.fog = new Fog(new Color(NIGHT), 20, 36);
+  sun.color.set(0xffe3bd);
+  sun.intensity = 2.3;
+  sun.position.set(-7, 9, 4);
+  sky.intensity = 0.25;
 
-  const tray = new MeshPhysicalMaterial({ color: 0xffd23f, roughness: 0.32, clearcoat: 0.6 });
-  add(new CylinderGeometry(3.25, 3.1, 0.18, 96), tray, 0, -0.1, 0, meal);
-  add(new TorusGeometry(3.19, 0.09, 16, 96), tray, 0, 0, 0, meal).rotation.x = Math.PI / 2;
-  add(new CylinderGeometry(2.7, 2.7, 0.012, 64), 0xfff7e8, 0, 0, 0, meal);
+  const table = new Group();
+  scene.add(table);
+  let gone = false;
+  let loaded = false;
 
-  const main = burger(add);
-  main.position.set(-0.55, 0.02, 0.45);
-  meal.add(main);
-  const chips = fries(add);
-  chips.position.set(1.35, 0.02, -0.35);
-  chips.rotation.y = -0.45;
-  meal.add(chips);
-  const drink = cup(add);
-  drink.position.set(-0.75, 0.02, -1.6);
-  meal.add(drink);
-  for (const [x, z] of [[1.35, 1.35], [1.85, 0.9]]) {
-    const t = tomatoBall(add);
-    t.position.set(x, 0, z);
-    meal.add(t);
-  }
+  Promise.all([
+    loadTexture('wood_diff.jpg', 4, true), loadTexture('wood_nor.jpg', 4), loadTexture('wood_rough.jpg', 4),
+    loadModel('board', 8.2), loadModel('yakisoba', 4.6), loadModel('fries', 3.2),
+  ]).then(([map, normalMap, roughnessMap, board, noodles, chips]) => {
+    if (gone) return;
+    const top = new Mesh(new PlaneGeometry(60, 60), new MeshStandardMaterial({ map, normalMap, roughnessMap, color: 0xffffff, envMapIntensity: 1.3 }));
+    top.rotation.x = -Math.PI / 2;
+    top.receiveShadow = true;
+    table.add(top);
+    const place = (model, x, z, turn, w, d) => {
+      const shade = contactShadow(w, d, 0.85);
+      shade.position.x = x;
+      shade.position.z = z;
+      model.position.set(x, 0.012, z);
+      model.rotation.y = turn;
+      table.add(shade, model);
+    };
+    place(board, 0, 0.6, 0, 6.6, 5);
+    place(noodles, -3.4, -4.1, 0.45, 3.9, 2.8);
+    place(chips, 3.9, -3.4, -0.55, 2.8, 2);
+    loaded = true;
+    stage.request();
+  }).catch(() => {
+    // A scan or texture did not arrive: show a photograph of a table instead.
+    if (gone) return;
+    stage.canvas.style.display = 'none';
+    host.style.background = 'url(/photos/together.webp) center / cover';
+  });
 
-  const turned = stage.drag();
-  let pointed = 0;
-  let spread = 0;
-  const enter = () => { pointed = 1; stage.request(); };
-  const leave = () => { pointed = 0; stage.request(); };
-  stage.canvas.addEventListener('pointerenter', enter);
-  stage.canvas.addEventListener('pointerleave', leave);
+  const turned = stage.drag(1.1);
+  let px = 0;
+  let py = 0;
+  let x = 0;
+  let y = 0;
+  const move = (e) => {
+    const box = stage.canvas.getBoundingClientRect();
+    px = (e.clientX - box.left) / box.width - 0.5;
+    py = (e.clientY - box.top) / box.height - 0.5;
+  };
+  stage.canvas.addEventListener('pointermove', move);
 
   let start = null;
-  const parts = [chips, drink];
   stage.animate((time, _, still) => {
+    if (!loaded) return true;
     start ??= time;
     const t = still ? 60 : time - start;
-    const want = Math.max(pointed * 0.65, Math.min(1, window.scrollY / 420));
-    spread += still ? want - spread : (want - spread) * 0.07;
-    // Each layer of the burger settles in turn, then answers to the scroll.
-    const drop = Math.max(0, 1 - t / 1.5);
-    main.userData.spread(spread + drop * drop * 2.2);
-    parts.forEach((part, i) => {
-      const k = Math.min(1, Math.max(0, (t - 0.25 - i * 0.2) / 0.7));
-      const bounce = k === 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
-      part.scale.setScalar(Math.max(0.001, bounce));
-    });
-    meal.rotation.y = turned() + Math.sin(t * 0.25) * 0.22;
-    const distance = Math.max(14.5, 16 / camera.aspect);
-    camera.position.set(0, distance * 0.46 + spread * 0.6, distance * 0.89);
-    camera.lookAt(0, 0.95 + spread * 0.75, 0);
+    const intro = still ? 1 : 1 - (1 - Math.min(1, t / 2.4)) ** 3;
+    x += (px - x) * 0.05;
+    y += (py - y) * 0.05;
+    const scroll = Math.min(1, window.scrollY / 600);
+    // Narrow screens stand further back so the whole board stays in frame.
+    const distance = Math.max(host.clientWidth >= 960 ? 17.5 : 13.6, 14.8 / camera.aspect) * (1.22 - 0.22 * intro) * (1 - 0.14 * scroll);
+    const angle = turned() * 0.6 + x * 0.22 + (still ? 0 : Math.sin(t * 0.17) * 0.09);
+    const height = 0.56 - y * 0.08 + scroll * 0.1;
+    camera.position.set(Math.sin(angle) * distance * 0.82, distance * height, Math.cos(angle) * distance * 0.82);
+    camera.lookAt(0, 0.5, -0.35);
+    // On a wide screen the words sit on the left, so the picture is slid to the right of them.
+    const { clientWidth: w, clientHeight: h } = host;
+    if (w >= 960) camera.setViewOffset(w, h, -w * 0.2, 0, w, h);
+    else camera.clearViewOffset();
     return true;
   });
 
-  return { dispose: stage.dispose };
+  return { dispose() { gone = true; stage.dispose(); } };
 }

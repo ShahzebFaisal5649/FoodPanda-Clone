@@ -26,7 +26,7 @@ export function Footer() {
           ))}
         </div>
         <p className="mt-10 pt-5 border-t border-white/15 text-xs text-white/70">
-          © {new Date().getFullYear()} Zestrun. Cash on delivery only. A portfolio service: the kitchens listed by Zestrun are illustrative and no food is dispatched from them. Photos from Unsplash.
+          © {new Date().getFullYear()} Zestrun. Cash on delivery only. A portfolio service: the kitchens listed by Zestrun are illustrative and no food is dispatched from them. Photos from Unsplash and CC0 sources; 3D scans under CC BY 4.0; maps by OpenFreeMap and OpenStreetMap contributors.
         </p>
       </div>
     </footer>

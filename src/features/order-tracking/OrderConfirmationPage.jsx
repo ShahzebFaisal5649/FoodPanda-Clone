@@ -1,6 +1,5 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { liveState } from '../../../shared/tracking';
-import { Scene3D } from '../../shared/three/Scene3D';
 import { useNow } from './useLiveOrders';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, ClipboardList, Bike } from 'lucide-react';
@@ -14,7 +13,6 @@ import { STEP_ICONS } from './stepIcons';
 import { Printer, RotateCcw } from 'lucide-react';
 import { slotLabel } from '../../../shared/hours';
 
-const loadBag = () => import('../../shared/three/bagScene').then((m) => m.createBagScene);
 
 export function OrderConfirmationPage() {
   const { id } = useParams();
@@ -64,8 +62,10 @@ export function OrderConfirmationPage() {
           }}
         >
           {status === 'cancelled' ? null : (
-            <Scene3D load={loadBag} options={{ count: order.items.length }} className="h-52 -mt-4 mb-2 no-print" label="Your dishes dropping into a delivery bag"
-              fallback={<CheckCircle className="w-12 h-12 mx-auto mb-4" style={{ color: 'var(--color-success)' }} />} />
+            <div className="relative -mx-8 -mt-8 mb-6 h-48 overflow-hidden rounded-t-2xl no-print">
+              <img src="/photos/hands.webp" alt="" className="w-full h-full object-cover" />
+              <CheckCircle className="absolute bottom-3 left-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-white p-1" style={{ color: 'var(--color-success)' }} />
+            </div>
           )}
           <h1 className="text-2xl font-black mb-1" style={{ color: 'var(--color-text-primary)' }}>
             {status === 'cancelled' ? 'Order cancelled' : 'Order received'}

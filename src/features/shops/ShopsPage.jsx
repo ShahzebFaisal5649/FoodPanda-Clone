@@ -131,8 +131,8 @@ export function ShopsPage() {
 
       {/* ── Main Content Area ────────────────────────────────────────────── */}
       <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 block-butter rounded-[32px] p-5 sm:p-8 rise">
-          <h1 className="text-3xl sm:text-4xl font-extrabold" style={{ color: '#1A1A1A' }}>
+        <div className="photo-banner rise !min-h-64"><img src="/img/aisle.jpg" alt="" /><div className="photo-banner-body flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-3xl sm:text-4xl font-extrabold" style={{ color: '#fff' }}>
             Shops in {city || 'your area'}
           </h1>
           <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -157,7 +157,7 @@ export function ShopsPage() {
             <SlidersHorizontal className="w-4 h-4" /> Filters
           </button>
           </div>
-        </div>
+        </div></div>
 
         {/* Favorites list promo banner */}
         {!bannerDismissed && favoriteShops.length === 0 && (

@@ -6,7 +6,8 @@ import { useAuthStore } from '../auth/store/useAuthStore';
 import { fetchOrderById, cancelOrder, stepsFor, getStatusIndex, etaLabel } from './orderService';
 import { liveState, canCancel } from '../../../shared/tracking';
 import { useNow } from './useLiveOrders';
-import { DeliveryScene } from './DeliveryScene';
+import { DeliveryMap } from './DeliveryMap';
+import { api } from '../../shared/services/api';
 import { ReportProblem } from '../help/ReportProblem';
 import { slotLabel } from '../../../shared/hours';
 import { STEP_ICONS } from './stepIcons';
@@ -25,6 +26,12 @@ export function OrderTrackingPage() {
     queryKey: ['order', id],
     queryFn: () => fetchOrderById(id),
     refetchInterval: 5000, // picks up changes from the kitchen
+  });
+  // Only to know which city's streets to draw.
+  const { data: kitchen } = useQuery({
+    queryKey: ['order-kitchen', order?.restaurantId],
+    enabled: Boolean(order?.restaurantId),
+    queryFn: () => api(`/restaurants/${order.restaurantId}`).then((d) => d.restaurant),
   });
 
   if (isLoading) {
@@ -108,7 +115,7 @@ export function OrderTrackingPage() {
           <p className="block-butter rounded-2xl px-5 py-3 font-bold">Booked for {slotLabel(new Date(order.scheduledFor).getTime(), now)}. Cooking starts in time for that slot.</p>
         )}
 
-        {!cancelled && !pickup && <DeliveryScene progress={live.ride} from={order.restaurantName} />}
+        {!cancelled && !pickup && <DeliveryMap city={kitchen?.city} seed={order.id} progress={live.ride} from={order.restaurantName} />}
 
         {!cancelled && live.status !== 'delivered' && (
           <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>

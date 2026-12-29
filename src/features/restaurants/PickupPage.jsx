@@ -4,12 +4,12 @@ import { fetchRestaurants, fetchAllCuisines } from './restaurantService';
 import { RestaurantCard } from './RestaurantCard';
 import { RestaurantCardSkeleton } from './RestaurantCardSkeleton';
 import { FiltersSidebar } from './FiltersSidebar';
-import { Scene3D } from '../../shared/three/Scene3D';
-import { img } from '../../shared/utils/img';
+import { StreetMap } from '../../shared/map/StreetMap';
+import ROUTES from '../order-tracking/routes.json';
+import { PhotoBanner } from '../../shared/components/PhotoBanner';
+import { useNavigate } from 'react-router-dom';
 import { useLocationStore } from '../../shared/store/useLocationStore';
 import { SlidersHorizontal } from 'lucide-react';
-
-const loadCity = () => import('../../shared/three/cityScene').then((m) => m.createCityScene);
 
 export function PickupPage() {
   const [showSidebar, setShowSidebar] = useState(false);
@@ -19,6 +19,7 @@ export function PickupPage() {
   const [priceRanges, setPriceRanges] = useState([]);
   const [hasOffers, setHasOffers] = useState(false);
 
+  const navigate = useNavigate();
   const city = useLocationStore((s) => s.city);
   const filters = {
     city,
@@ -35,6 +36,13 @@ export function PickupPage() {
   // rendered empty on the Pickup page even though the sidebar supported it.
   const { data: allCuisines = [] } = useQuery({ queryKey: ['cuisines'], queryFn: fetchAllCuisines });
 
+  // Kitchens are listed by neighbourhood only, so their pins are spread in a small ring around it.
+  const centre = ROUTES[city]?.kitchen;
+  const pins = centre ? restaurants.slice(0, 9).map((r, i, all) => {
+    const a = (i / all.length) * Math.PI * 2;
+    return { id: r.id, label: r.name, at: [centre[0] + Math.cos(a) * 0.0065, centre[1] + Math.sin(a) * 0.0045] };
+  }) : [];
+
   function handleClear() {
     setSelectedCuisines([]);
     setMinRating('');
@@ -44,14 +52,13 @@ export function PickupPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div className="block-butter rounded-[32px] overflow-hidden mb-8 grid md:grid-cols-[1fr_1.2fr] items-center rise">
-        <div className="p-7 sm:p-10">
-          <h2 className="text-4xl font-extrabold">Skip the queue</h2>
-          <p className="mt-2 font-semibold">Order ahead, walk in and collect. No delivery fee on pickup.</p>
-        </div>
-        <Scene3D load={loadCity} className="h-60 md:h-72" label="A model of city blocks with kitchens and riders"
-          fallback={<img src={img('dining-hall')} alt="" className="w-full h-60 md:h-72 object-cover" />} />
-      </div>
+      <PhotoBanner photo="counter" title="Skip the queue" note="Order ahead, walk in and collect. No delivery fee on pickup." className="mb-4" />
+      {pins.length > 0 && (
+        <figure className="m-0 mb-8">
+          <StreetMap key={city} className="h-72 sm:h-96 rounded-[24px] overflow-hidden" options={{ pins, onPick: (p) => navigate(`/restaurant/${p.id}`) }} label={`Map of kitchens offering pickup in ${city}`} />
+          <figcaption className="text-xs mt-2" style={{ color: 'var(--color-text-secondary)' }}>Pins mark the neighbourhood of each kitchen, not its exact door.</figcaption>
+        </figure>
+      )}
 
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Pickup</h1>

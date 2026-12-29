@@ -1,3 +1,4 @@
+import { PhotoBanner } from '../../shared/components/PhotoBanner';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -18,12 +19,13 @@ export function RewardsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-      <h1 className="text-4xl font-extrabold">Rewards</h1>
-      <p className="mt-2 max-w-xl" style={{ color: 'var(--color-text-secondary)' }}>
-        Every {formatCurrency(RUPEES_PER_POINT)} of food earns one point once the order arrives. A point is worth {formatCurrency(1)} at the same kitchen, from {MIN_REDEEM} points.
-      </p>
+      <PhotoBanner photo="phone" title="Rewards">
+        <p className="mt-3 max-w-xl font-semibold text-white/90">
+          Every {formatCurrency(RUPEES_PER_POINT)} of food earns one point once the order arrives. A point is worth {formatCurrency(1)} at the same kitchen, from {MIN_REDEEM} points.
+        </p>
+      </PhotoBanner>
       <dl className="grid grid-cols-3 gap-3 mt-6">
-        {[['points', 'Points ready', 'block-butter'], ['pending', 'On the way', 'panel'], ['credit', 'Kitchen credit (Rs)', 'block-ink']].map(([k, label, look]) => (
+        {[['points', 'Points ready', 'panel'], ['pending', 'On the way', 'panel'], ['credit', 'Kitchen credit (Rs)', 'panel']].map(([k, label, look]) => (
           <div key={k} className={`rise rounded-[24px] p-4 sm:p-6 flex flex-col-reverse ${look}`}>
             <dt className="text-xs sm:text-sm font-bold">{label}</dt>
             <dd className="text-3xl sm:text-5xl font-extrabold" style={{ fontFamily: 'var(--font-display)' }}><CountUp value={sum(k)} /></dd>

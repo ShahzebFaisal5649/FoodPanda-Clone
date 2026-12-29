@@ -29,7 +29,12 @@ Full documentation: [docs/Zestrun-Documentation.pdf](docs/Zestrun-Documentation.
 - **Insights:** sales, average order, cancellations, returning customers, top dishes, busy hours and weekdays for 7, 30 or 90 days, with a CSV export
 - Reply to reviews. Administrators also manage promo codes, users and kitchen suspension
 
-**Interface:** white, near-black, tomato and butter yellow, light and dark themes, a tab bar on phones. three.js scenes (the meal tray, group table, delivery route, delivery bag, city blocks, order chart) load on demand, pause off screen, respect reduced motion and fall back without WebGL.
+**Interface:** photographs and photoscanned 3D food rather than illustrations, light and dark themes, a tab bar on phones.
+
+- **Home table and group table:** photoscanned dishes on a photographed wood texture, lit by a photographed room (three.js). They load on demand, pause off screen, respect reduced motion and fall back to a photograph without WebGL.
+- **Maps:** MapLibre GL with OpenFreeMap tiles (OpenStreetMap data) and 3D buildings where OpenStreetMap has them. Road routes were computed once with OSRM and are stored in `src/features/order-tracking/routes.json`.
+- **The rider is not tracked.** The route runs from the kitchen's neighbourhood to a nearby one, not to the customer's address, and the position is estimated from the order time. The page says so.
+- The visitor's browser requests map tiles from `tiles.openfreemap.org`; no address or order data is sent.
 
 ## Run
 
@@ -63,9 +68,14 @@ The schema and catalogue are created, and upgraded, on the first request. On Ver
 - Seeded kitchens have no operator: their order progress is estimated from the order time, and only an administrator can answer help requests about them.
 - Because seeded orders complete by themselves, points can be earned on them without paying. Points work only at that kitchen.
 - Opening hours and slots use Pakistan time.
+- The home page downloads about 3 MB of scans, textures and lighting. Maps need the OpenFreeMap service.
+- Map pins mark a neighbourhood, not a door.
 - The order chart shows the last 14 days; the other insight figures cover the chosen period, and read at most the latest 500 orders.
 - Photos can be picked from the built-in library or linked by https; uploading is not supported.
 
 ## Credits
 
-Photographs in `public/img` are from [Unsplash](https://unsplash.com), used under the [Unsplash License](https://unsplash.com/license).
+- 3D food scans, CC BY 4.0: [Burger](https://sketchfab.com/3d-models/0d339a3a91304192b4fc8d61ebd48bb1) by Keith Ito, [Yakisoba](https://sketchfab.com/3d-models/1a149be991c14025a6af4a11e8ed84a2) by rocknrodent, [French fries tray](https://sketchfab.com/3d-models/51a0806ac1674209baa6dd89d830d1a8) by Emm, [Billsburger](https://sketchfab.com/3d-models/ec1b8dc0b1d545a0a1eb2abe5faaca3d) by kraigfujii. Compressed and resized. Details: [public/3d/CREDITS.md](public/3d/CREDITS.md).
+- Wood texture and room lighting: [Poly Haven](https://polyhaven.com), CC0.
+- Photographs: `public/photos` are CC0 ([sources](public/photos/CREDITS.md)); `public/img` are from [Unsplash](https://unsplash.com/license).
+- Maps: [OpenFreeMap](https://openfreemap.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Map rendering: MapLibre GL JS.

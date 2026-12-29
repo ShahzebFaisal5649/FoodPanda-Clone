@@ -5,8 +5,9 @@ import {
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
-export function createStage(host, { fov = 32, shadow = 12, background, exposure = 1 } = {}) {
+export function createStage(host, { fov = 32, shadow = 12, background, exposure = 1, room: photo, roomIntensity = 0.55 } = {}) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: background == null }); // throws without WebGL
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   if (background != null) renderer.setClearColor(background);
@@ -24,7 +25,20 @@ export function createStage(host, { fov = 32, shadow = 12, background, exposure 
   const room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, 0.04);
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = photo ? roomIntensity : 0.55;
+  // A photographed room, when a scene asks for one, replaces the plain studio once it arrives.
+  let lit = null;
+  let gone = false;
+  if (photo) {
+    new HDRLoader().load(photo, (hdr) => {
+      if (!gone) {
+        lit = pmrem.fromEquirectangular(hdr);
+        scene.environment = lit.texture;
+        request();
+      }
+      hdr.dispose();
+    });
+  }
   const sky = new HemisphereLight(0xffffff, 0xb9a78c, 0.6);
   const sun = new DirectionalLight(0xfff4e2, 2.4);
   sun.position.set(-6, 12, 7);
@@ -130,10 +144,12 @@ export function createStage(host, { fov = 32, shadow = 12, background, exposure 
     scene, camera, canvas, add, paint, floor, tag, drag, sun, sky, request,
     animate(fn) { step = fn; request(); },
     dispose() {
+      gone = true;
+      lit?.dispose();
       cancelAnimationFrame(frame);
       sizes.disconnect();
       onScreen.disconnect();
-      scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+      scene.traverse((o) => { o.geometry?.dispose(); [o.material?.map, o.material?.normalMap, o.material?.roughnessMap, o.material?.metalnessMap, o.material?.aoMap].forEach((t) => t?.dispose()); o.material?.dispose(); });
       materials.forEach((m) => m.dispose());
       environment.dispose();
       pmrem.dispose();

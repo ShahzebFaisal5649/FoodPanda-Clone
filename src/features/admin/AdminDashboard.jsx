@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/services/api';
-import { Scene3D } from '../../shared/three/Scene3D';
+import { DayBars } from '../../shared/components/DayBars';
 import { CountUp } from '../../shared/components/CountUp';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
 import { Button } from '../../shared/components/Button';
@@ -10,7 +10,6 @@ import { formatDateTime } from '../../shared/utils/formatTime';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { Title, Empty, card } from './parts';
 
-const loadBars = () => import('../../shared/three/barsScene').then((m) => m.createBarsScene);
 
 export function AdminDashboard() {
   const user = useAuthStore((s) => s.user);
@@ -42,9 +41,8 @@ export function AdminDashboard() {
         <h2 className="font-bold">Orders, last 14 days</h2>
         {data.days.some((d) => d.orders) ? (
           <>
-            <Scene3D key={JSON.stringify(data.days)} load={loadBars} options={{ days: data.days }} className="h-64 sm:h-80" label={`Orders per day: ${data.days.map((d) => `${d.day} ${d.orders}`).join(', ')}`}
-              fallback={<ul className="text-sm mt-2">{data.days.filter((d) => d.orders).map((d) => <li key={d.day}>{d.day}: {d.orders} orders, {formatCurrency(d.value)}</li>)}</ul>} />
-            <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>Day of the month below each block, orders above it. Today is in yellow. Drag to turn.</p>
+            <DayBars days={data.days} />
+            <p className="text-xs mt-2" style={{ color: 'var(--color-text-secondary)' }}>Orders above each bar, day of the month below. Today is in gold.</p>
           </>
         ) : <p className="text-sm py-8 text-center" style={{ color: 'var(--color-text-secondary)' }}>The chart fills in with your first order.</p>}
       </section>

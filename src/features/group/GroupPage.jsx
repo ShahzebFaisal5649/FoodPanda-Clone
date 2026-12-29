@@ -1,7 +1,8 @@
+import { PhotoBanner } from '../../shared/components/PhotoBanner';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Check, Lock, LockOpen, Plus, Trash2, Users } from 'lucide-react';
+import { Copy, Check, Lock, LockOpen, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../../shared/services/api';
 import { Scene3D } from '../../shared/three/Scene3D';
@@ -23,12 +24,9 @@ export function GroupStartPage() {
   useEffect(() => { document.title = 'Group order | Zestrun'; }, []);
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
-      <div className="block-butter rounded-[32px] p-7 sm:p-10 rise">
-        <Users className="w-10 h-10" aria-hidden="true" />
-        <h1 className="mt-3 text-4xl sm:text-5xl font-extrabold">One order, everyone picks.</h1>
-        <p className="mt-3 max-w-lg font-semibold">Start a group order from any kitchen, send the link round, and each person adds their own dishes. You place it once and see who owes what.</p>
-        <Link to="/restaurants" className="btn3d btn-ink mt-6 inline-flex px-6 py-3">Choose a kitchen</Link>
-      </div>
+      <PhotoBanner photo="together" title="One order, everyone picks." note="Start a group order from any kitchen, send the link round, and each person adds their own dishes. You place it once and see who owes what." className="min-h-[24rem]">
+        <Link to="/restaurants" className="btn3d btn-butter mt-6 inline-flex px-6 py-3">Choose a kitchen</Link>
+      </PhotoBanner>
       <form className="panel mt-6 p-6 flex flex-wrap gap-3 items-end" onSubmit={(e) => { e.preventDefault(); const c = code.trim().toUpperCase(); if (/^[A-Z0-9]{10}$/.test(c)) navigate(`/group/${c}`); else toast.error('A group code is ten letters and numbers'); }}>
         <label className="flex-1 min-w-52 text-sm font-bold">Have a code?
           <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={10} className="input-base w-full mt-1 px-4 py-2.5 uppercase tracking-widest" placeholder="Ten characters" />
@@ -94,12 +92,12 @@ export function GroupPage() {
 
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-6 mt-6 items-start">
         <div>
-          <div className="rounded-[32px] overflow-hidden" style={{ backgroundColor: 'var(--color-block-soft)' }}>
-            <Scene3D load={loadTable} update={[...people.values()].map(({ name, dishes }) => ({ name, dishes }))} className="h-72 sm:h-[26rem]"
+          <div className="rounded-[24px] overflow-hidden" style={{ backgroundColor: '#15100d' }}>
+            <Scene3D load={loadTable} update={[...people.values()].map(({ name, lines: added }) => ({ name, dishes: added.flatMap((l) => Array(Math.min(3, l.qty)).fill({ name: l.name, image: l.image })) }))} className="h-72 sm:h-[26rem]"
               label={`A table with ${people.size} plates: ${[...people.values()].map((p) => `${p.name} ${p.dishes} dishes`).join(', ') || 'nothing added yet'}`}
               fallback={<p className="p-8 text-sm font-semibold">{people.size} people have added dishes.</p>} />
           </div>
-          <p className="mt-1.5 text-xs" style={{ color: 'var(--color-text-secondary)' }}>One plate per person. Drag to turn the table.</p>
+          <p className="mt-1.5 text-xs" style={{ color: 'var(--color-text-secondary)' }}>One plate per person, showing burgers, fries and noodles as sample 3D scans and other dishes by their menu photo. Drag to turn the table. Scans: <a className="underline" href="/3d/CREDITS.md">CC BY 4.0</a>.</p>
           {group.status === 'ordered' && (
             <div className="panel mt-4 p-5">
               <p className="font-bold">The order is {STAGE_WORDS[STAGES.indexOf(group.stage)] || group.stage}.</p>

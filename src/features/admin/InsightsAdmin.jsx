@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { api } from '../../shared/services/api';
-import { Scene3D } from '../../shared/three/Scene3D';
+import { DayBars } from '../../shared/components/DayBars';
 import { CountUp } from '../../shared/components/CountUp';
 import { Button } from '../../shared/components/Button';
 import { LoadingSpinner } from '../../shared/components/LoadingSpinner';
@@ -12,7 +12,6 @@ import { DAYS, clock } from '../../../shared/hours';
 import { useMyKitchens } from './RestaurantsAdmin';
 import { Title, Empty, card } from './parts';
 
-const loadBars = () => import('../../shared/three/barsScene').then((m) => m.createBarsScene);
 
 export function InsightsAdmin() {
   const [kitchen, setKitchen] = useState(0);
@@ -51,7 +50,7 @@ export function InsightsAdmin() {
         <>
           <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[['Delivered sales', s.sales, formatCurrency], ['Average order', s.average, formatCurrency], ['Orders', s.orders], ['Cancelled', s.cancelled], ['Delivered', s.delivered], ['Customers', s.customers], ['Came back', s.returning], ['Orders per customer', s.customers ? Math.round((10 * (s.orders - s.cancelled)) / s.customers) / 10 : 0, (n) => String(Math.round(n * 10) / 10)]].map(([label, value, format], i) => (
-              <div key={label} className={`rise rounded-[22px] p-4 flex flex-col-reverse ${i === 0 ? 'block-butter' : 'panel'}`}>
+              <div key={label} className={`rise rounded-[22px] p-4 flex flex-col-reverse ${i === 0 ? 'block-ink' : 'panel'}`}>
                 <dt className="text-xs font-bold">{label}</dt>
                 <dd className="text-2xl sm:text-3xl font-extrabold" style={{ fontFamily: 'var(--font-display)' }}><CountUp value={value} format={format} /></dd>
               </div>
@@ -60,9 +59,7 @@ export function InsightsAdmin() {
 
           <section className="rounded-[24px] border-2 p-4 sm:p-5" style={card}>
             <h2 className="text-lg font-bold">Orders per day, last 14 days shown</h2>
-            <Scene3D key={`${kitchen}-${days}`} load={loadBars} options={{ days: s.daily.slice(-14) }} className="h-64 sm:h-80"
-              label={s.daily.slice(-14).map((d) => `${d.day}: ${d.orders}`).join(', ')}
-              fallback={<ul className="text-sm">{s.daily.filter((d) => d.orders).map((d) => <li key={d.day}>{d.day}: {d.orders} orders, {formatCurrency(d.value)}</li>)}</ul>} />
+            <DayBars days={s.daily.slice(-14)} />
           </section>
 
           <div className="grid lg:grid-cols-2 gap-4">

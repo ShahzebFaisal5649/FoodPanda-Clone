@@ -1,3 +1,4 @@
+import { PhotoBanner } from '../../shared/components/PhotoBanner';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,8 +23,11 @@ export function HelpPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
-      <h1 className="text-4xl font-extrabold">Order help</h1>
-      <p className="mt-2 text-sm" style={{ color: 'var(--color-text-secondary)' }}>Something wrong with an order? Open it from your orders and choose Report a problem. Replies land here.</p>
+      <PhotoBanner photo="plating" title="Order help">
+        <p className="mt-3 max-w-xl font-semibold text-white/90">
+          Something wrong with an order? Open it from your orders and choose Report a problem. Replies land here.
+        </p>
+      </PhotoBanner>
       {!tickets.length && <EmptyState title="No requests" text="Nothing has gone wrong, or you have not told us yet." action="My orders" onAction={() => navigate('/orders')} />}
       <div className="mt-5 space-y-4">
         {tickets.map((t) => (

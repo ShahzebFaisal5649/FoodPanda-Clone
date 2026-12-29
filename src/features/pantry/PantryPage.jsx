@@ -133,12 +133,12 @@ export function PantryPage() {
 
       {/* ── Center Content ──────────────────────────────────────────────── */}
       <div className="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-6 space-y-8 max-w-4xl">
-        <div className="block-butter rounded-[32px] overflow-hidden grid sm:grid-cols-[1.1fr_1fr] rise">
-          <div className="p-6 sm:p-9 self-center">
-            <h1 className="text-4xl font-extrabold">{MART}</h1>
-            <p className="text-sm font-semibold mt-2">Fresh basics at your door in about half an hour.</p>
+        <div className="photo-banner rise">
+          <img src={img('supermarket')} alt="" />
+          <div className="photo-banner-body">
+            <h1 className="text-4xl sm:text-5xl font-extrabold">{MART}</h1>
+            <p className="mt-2 font-semibold text-white/90">Fresh basics at your door in about half an hour.</p>
           </div>
-          <img src={img('supermarket')} alt="" className="w-full h-40 sm:h-full sm:max-h-56 object-cover" />
         </div>
 
         {/* Search Bar */}

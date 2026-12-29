@@ -19,7 +19,7 @@ export function RewardsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-      <PhotoBanner photo="phone" title="Rewards">
+      <PhotoBanner photo="reward" title="Rewards">
         <p className="mt-3 max-w-xl font-semibold text-white/90">
           Every {formatCurrency(RUPEES_PER_POINT)} of food earns one point once the order arrives. A point is worth {formatCurrency(1)} at the same kitchen, from {MIN_REDEEM} points.
         </p>

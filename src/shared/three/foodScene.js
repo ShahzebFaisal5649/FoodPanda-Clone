@@ -1,10 +1,13 @@
-// The home page table: photoscanned dishes on a wooden top, lit by a photographed room.
+// The home page table: a photoscanned burger and fries served on a thick board on a wooden top.
 // The camera drifts, follows the pointer, can be dragged round and moves in as the page scrolls.
 import { Color, Fog, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createStage } from './stage';
 import { contactShadow, loadModel, loadTexture } from './models';
 
 export const NIGHT = 0x15100d;
+// The scanned serving mat is 8.2 by 5.79 units; the board under it matches, with real thickness.
+const BOARD = { width: 8.2, depth: 5.79, height: 0.46 };
 
 export function createFoodScene(host) {
   const stage = createStage(host, { fov: 30, shadow: 9, background: NIGHT, exposure: 0.92, room: '/3d/room.hdr', roomIntensity: 0.8 });
@@ -22,24 +25,23 @@ export function createFoodScene(host) {
 
   Promise.all([
     loadTexture('wood_diff.jpg', 4, true), loadTexture('wood_nor.jpg', 4), loadTexture('wood_rough.jpg', 4),
-    loadModel('board', 8.2), loadModel('yakisoba', 4.6), loadModel('fries', 3.2),
-  ]).then(([map, normalMap, roughnessMap, board, noodles, chips]) => {
+    loadModel('board', BOARD.width),
+  ]).then(([map, normalMap, roughnessMap, meal]) => {
     if (gone) return;
     const top = new Mesh(new PlaneGeometry(60, 60), new MeshStandardMaterial({ map, normalMap, roughnessMap, color: 0xffffff, envMapIntensity: 1.3 }));
     top.rotation.x = -Math.PI / 2;
     top.receiveShadow = true;
-    table.add(top);
-    const place = (model, x, z, turn, w, d) => {
-      const shade = contactShadow(w, d, 0.85);
-      shade.position.x = x;
-      shade.position.z = z;
-      model.position.set(x, 0.012, z);
-      model.rotation.y = turn;
-      table.add(shade, model);
-    };
-    place(board, 0, 0.6, 0, 6.6, 5);
-    place(noodles, -3.4, -4.1, 0.45, 3.9, 2.8);
-    place(chips, 3.9, -3.4, -0.55, 2.8, 2);
+    // The board's edges use the same grain, brightened to the pale tone of its top.
+    const edge = new MeshStandardMaterial({ map: map.clone(), normalMap, roughness: 0.55 });
+    edge.map.repeat.set(1, 0.25);
+    edge.color.setRGB(6.2, 6.6, 5.2);
+    const block = new Mesh(new RoundedBoxGeometry(BOARD.width, BOARD.height, BOARD.depth, 3, 0.07), edge);
+    block.position.y = BOARD.height / 2;
+    block.castShadow = block.receiveShadow = true;
+    // The mat's surface is a little above its lowest point, so it is sunk onto the board.
+    meal.position.y = BOARD.height - 0.02;
+    const shade = contactShadow(BOARD.width * 0.86, BOARD.depth * 0.86, 0.9);
+    table.add(top, shade, block, meal);
     loaded = true;
     stage.request();
   }).catch(() => {
@@ -71,11 +73,12 @@ export function createFoodScene(host) {
     y += (py - y) * 0.05;
     const scroll = Math.min(1, window.scrollY / 600);
     // Narrow screens stand further back so the whole board stays in frame.
-    const distance = Math.max(host.clientWidth >= 960 ? 17.5 : 13.6, 14.8 / camera.aspect) * (1.22 - 0.22 * intro) * (1 - 0.14 * scroll);
+    const wide = host.clientWidth >= 960;
+    const distance = (wide ? 15.2 : Math.max(11, 14.1 / camera.aspect)) * (1.22 - 0.22 * intro) * (1 - 0.12 * scroll);
     const angle = turned() * 0.6 + x * 0.22 + (still ? 0 : Math.sin(t * 0.17) * 0.09);
-    const height = 0.56 - y * 0.08 + scroll * 0.1;
-    camera.position.set(Math.sin(angle) * distance * 0.82, distance * height, Math.cos(angle) * distance * 0.82);
-    camera.lookAt(0, 0.5, -0.35);
+    const height = 0.52 - y * 0.08 + scroll * 0.1;
+    camera.position.set(Math.sin(angle) * distance * 0.85, distance * height + 0.6, Math.cos(angle) * distance * 0.85);
+    camera.lookAt(wide ? 0.35 : 0.45, 0.9, 0);
     // On a wide screen the words sit on the left, so the picture is slid to the right of them.
     const { clientWidth: w, clientHeight: h } = host;
     if (w >= 960) camera.setViewOffset(w, h, -w * 0.2, 0, w, h);

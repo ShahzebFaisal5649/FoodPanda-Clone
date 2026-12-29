@@ -23,7 +23,7 @@ const STAGES = [
 const MORE = [
   ['together', 'Order together', 'Send one link. Everyone adds their own dishes and you see who owes what.', '/group', 'lg:col-span-7'],
   ['clock', 'Order ahead', 'Book a time up to three days out, inside the kitchen’s opening hours.', '/restaurants', 'lg:col-span-5'],
-  ['phone', 'Kitchen rewards', 'Points for every order that arrives, spent at the same kitchen.', '/rewards', 'lg:col-span-5'],
+  ['reward', 'Kitchen rewards', 'Points for every order that arrives, spent at the same kitchen.', '/rewards', 'lg:col-span-5'],
   ['plating', 'Help that answers', 'Report a problem on an order and talk to the kitchen that cooked it.', '/help', 'lg:col-span-7'],
 ];
 
@@ -49,7 +49,7 @@ export function LandingPage() {
       <section className="px-2 sm:px-4 pt-2 sm:pt-4">
         <div className="hero max-w-7xl mx-auto lg:min-h-[40rem]">
           <Scene3D load={loadFood} className="h-[22rem] sm:h-[30rem] lg:h-auto lg:!absolute lg:inset-0"
-            label="A wooden table with a cheeseburger and fries on a bamboo board, noodles and a tray of chips"
+            label="A cheeseburger and fries on a wooden board"
             fallback={<img src="/photos/together.webp" alt="" className="h-80 w-full object-cover lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:w-[58%]" />} />
           <div className="hero-copy rise px-5 sm:px-10 py-8 lg:py-16">
             <p className="font-bold" style={{ color: '#FFD23F' }}>{user ? `Welcome back, ${user.name.split(' ')[0]}` : 'Delivery and pickup, cash on arrival'}</p>
@@ -68,7 +68,7 @@ export function LandingPage() {
               ))}
             </div>
             <p className="mt-6 text-[11px] text-white/60">
-              3D food scans by Keith Ito, rocknrodent and Emm, <a className="underline" href="/3d/CREDITS.md">CC BY 4.0</a>. Drag to look round the table.
+              3D food scan by Keith Ito, <a className="underline" href="/3d/CREDITS.md">CC BY 4.0</a>. Drag to look round the table.
             </p>
           </div>
         </div>

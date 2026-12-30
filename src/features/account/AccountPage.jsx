@@ -6,6 +6,7 @@ import { api } from '../../shared/services/api';
 import { useAuthStore } from '../auth/store/useAuthStore';
 import { useLocationStore } from '../../shared/store/useLocationStore';
 import { useAddresses } from './useAddresses';
+import { RecoveryCode } from '../auth/RecoveryCode';
 import { Input } from '../../shared/components/Input';
 import { Button } from '../../shared/components/Button';
 
@@ -36,6 +37,13 @@ export function AccountPage() {
   const change = useMutation({
     mutationFn: () => api('/me/password', { method: 'POST', body: password }),
     onSuccess: () => { setPassword({ current: '', next: '' }); toast.success('Password changed. Other devices were signed out.'); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const [recovery, setRecovery] = useState({ current: '', code: '' });
+  const makeCode = useMutation({
+    mutationFn: () => api('/me/recovery-code', { method: 'POST', body: { current: recovery.current } }),
+    onSuccess: (d) => { setRecovery({ current: '', code: d.recoveryCode }); setUser({ ...user, hasRecovery: true }); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -84,6 +92,18 @@ export function AccountPage() {
           <Input id="pw-current" label="Current password" type="password" autoComplete="current-password" value={password.current} onChange={(e) => setPassword({ ...password, current: e.target.value })} />
           <Input id="pw-next" label="New password" type="password" autoComplete="new-password" value={password.next} onChange={(e) => setPassword({ ...password, next: e.target.value })} />
           <Button type="submit" variant="secondary" loading={change.isPending} className="sm:col-span-2 justify-self-start">Change password</Button>
+        </form>
+      </Panel>
+
+      <Panel title="Recovery code">
+        {recovery.code ? <RecoveryCode code={recovery.code} /> : (
+          <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+            {user.hasRecovery ? 'You have a recovery code. Creating a new one stops the old one working.' : 'You have no recovery code yet. Create one so you can reset a forgotten password.'}
+          </p>
+        )}
+        <form className="flex flex-wrap items-end gap-3 mt-4" onSubmit={(e) => { e.preventDefault(); makeCode.mutate(); }}>
+          <Input id="rc-current" label="Your password" type="password" autoComplete="current-password" value={recovery.current} onChange={(e) => setRecovery({ ...recovery, current: e.target.value })} />
+          <Button type="submit" variant="secondary" loading={makeCode.isPending}>Create new code</Button>
         </form>
       </Panel>
     </div>

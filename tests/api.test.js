@@ -179,3 +179,29 @@ test('sign-in is rate limited in the database and sign-out ends the session', as
   assert.equal((await diner('POST', '/signout')).status, 200);
   assert.equal((await diner('GET', '/orders')).status, 401);
 });
+
+test('a recovery code resets a forgotten password once', async () => {
+  const first = client('r1'), later = client('r2'), email = 'lost@example.com';
+  const made = (await first('POST', '/signup', { name: 'Lee Lost', email, password: 'first-password' })).data;
+  assert.match(made.recoveryCode, /^([A-HJ-NP-Z2-9]{4}-){3}[A-HJ-NP-Z2-9]{4}$/);
+  assert.equal(made.user.hasRecovery, true);
+  assert.equal((await later('POST', '/reset', { email, code: 'AAAA-AAAA-AAAA-AAAA', password: 'second-password' })).status, 400);
+  const reset = await later('POST', '/reset', { email, code: made.recoveryCode.toLowerCase().replaceAll('-', ' '), password: 'second-password' });
+  assert.equal(reset.status, 200);
+  assert.equal((await first('GET', '/me')).data.user, null);
+  assert.equal((await client('r3')('POST', '/reset', { email, code: made.recoveryCode, password: 'third-password' })).status, 400);
+  assert.equal((await later('POST', '/me/recovery-code', { current: 'wrong-password' })).status, 400);
+  const fresh = (await later('POST', '/me/recovery-code', { current: 'second-password' })).data.recoveryCode;
+  assert.equal((await client('r4')('POST', '/reset', { email, code: reset.data.recoveryCode, password: 'third-password' })).status, 400);
+  assert.equal((await client('r5')('POST', '/reset', { email, code: fresh, password: 'third-password' })).status, 200);
+});
+
+test('version 3 adds the recovery column to an existing database without reseeding', async () => {
+  const count = async () => (await db.query('select count(*)::int as n from zestrun.restaurants'))[0].n;
+  const before = await count();
+  await db.query('alter table zestrun.users drop column recovery_hash');
+  await db.query('update zestrun.meta set version = 2');
+  await migrate(db);
+  assert.equal(await count(), before);
+  assert.ok((await db.query('select count(*)::int as n from zestrun.users where recovery_hash is null'))[0].n > 0);
+});

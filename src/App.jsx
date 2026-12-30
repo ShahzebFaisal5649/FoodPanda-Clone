@@ -17,6 +17,7 @@ const RestaurantListPage = page(() => import('./features/restaurants/RestaurantL
 const RestaurantDetailPage = page(() => import('./features/restaurant-detail/RestaurantDetailPage'), 'RestaurantDetailPage');
 const LoginPage = page(() => import('./features/auth/LoginPage'), 'LoginPage');
 const SignupPage = page(() => import('./features/auth/SignupPage'), 'SignupPage');
+const ForgotPage = page(() => import('./features/auth/ForgotPage'), 'ForgotPage');
 const FavoritesPage = page(() => import('./features/favorites/FavoritesPage'), 'FavoritesPage');
 const CheckoutPage = page(() => import('./features/checkout/CheckoutPage'), 'CheckoutPage');
 const OrderConfirmationPage = page(() => import('./features/order-tracking/OrderConfirmationPage'), 'OrderConfirmationPage');
@@ -86,6 +87,7 @@ function App() {
                   <Route path="/help" element={signedIn(<HelpPage />)} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/signup" element={<SignupPage />} />
+                  <Route path="/forgot" element={<ForgotPage />} />
                   <Route path="/favorites" element={signedIn(<FavoritesPage />)} />
                   <Route path="/checkout" element={signedIn(<CheckoutPage />)} />
                   <Route path="/order-confirmation/:id" element={signedIn(<OrderConfirmationPage />)} />

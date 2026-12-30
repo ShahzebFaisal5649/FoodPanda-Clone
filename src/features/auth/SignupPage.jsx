@@ -3,7 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { User, Mail, Lock, Eye, EyeOff, ShoppingBag, ChefHat } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { signIn } from './session';
+import { arrive } from './session';
+import { SaveCode } from './SaveCode';
+import { api } from '../../shared/services/api';
 import { safeNext } from './safeNext';
 import { AuthLayout } from './AuthLayout';
 import { Input } from '../../shared/components/Input';
@@ -17,18 +19,22 @@ export function SignupPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const [created, setCreated] = useState(null);
   const next = safeNext(params.get('next'));
   const navigate = useNavigate();
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   const { mutate, isPending } = useMutation({
-    mutationFn: () => signIn('/signup', { ...form, role }),
-    onSuccess: (user) => {
-      toast.success(`Welcome to Zestrun, ${user.name.split(' ')[0]}`);
-      navigate(user.role === 'partner' ? '/admin' : next, { replace: true });
-    },
+    mutationFn: () => api('/signup', { method: 'POST', body: { ...form, role } }),
+    onSuccess: setCreated,
     onError: (e) => setError(e.message),
   });
+
+  async function finish() {
+    const user = await arrive(created.user);
+    toast.success(`Welcome to Zestrun, ${user.name.split(' ')[0]}`);
+    navigate(user.role === 'partner' ? '/admin' : next, { replace: true });
+  }
 
   function submit(e) {
     e.preventDefault();
@@ -38,6 +44,8 @@ export function SignupPage() {
     else if (form.password.length < 8) setError('Use a password with at least 8 characters.');
     else mutate();
   }
+
+  if (created) return <SaveCode code={created.recoveryCode} onDone={finish} />;
 
   return (
     <AuthLayout photo="biryani-platter" line="Your table, delivered." title="Create your account" note="One account for every device you order from.">

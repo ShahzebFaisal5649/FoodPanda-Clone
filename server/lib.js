@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { isOpenAt } from '../shared/hours.js';
 
@@ -26,6 +26,13 @@ export async function verifyPassword(password, stored) {
 export const newToken = () => randomBytes(32).toString('base64url');
 export const tokenHash = (t) => createHash('sha256').update(t).digest('hex');
 
+// Recovery codes are shown to their owner once and stored only as a hash. No look-alike characters.
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newRecoveryCode = () =>
+  Array.from({ length: 16 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('').replace(/(.{4})(?=.)/g, '$1-');
+// Spacing, dashes and letter case do not matter when it is typed back.
+export const recoveryHash = (code) => tokenHash(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+
 // The administrator is whoever controls the deployment: set ADMIN_EMAIL and ADMIN_PASSWORD.
 export async function bootstrapAdmin(db) {
   const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
@@ -37,7 +44,7 @@ export async function bootstrapAdmin(db) {
   if (user) {
     // Someone registered this address first: take it over and end their sessions.
     await db.query('delete from zestrun.sessions where user_id = $1', [user.id]);
-    await db.query("update zestrun.users set role = 'admin', password_hash = $2 where id = $1", [user.id, hash]);
+    await db.query("update zestrun.users set role = 'admin', password_hash = $2, recovery_hash = null where id = $1", [user.id, hash]);
   } else {
     await db.query("insert into zestrun.users (name, email, password_hash, role) values ('Zestrun team', $1, $2, 'admin') on conflict (email) do nothing", [email, hash]);
   }

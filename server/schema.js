@@ -1,5 +1,5 @@
 // Everything lives in the "zestrun" schema: the database is shared with other apps.
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const SCHEMA = [
   `create table if not exists zestrun.meta (id int primary key, version int not null)`,
@@ -86,4 +86,7 @@ export const SCHEMA = [
      id serial primary key, ticket_id int not null references zestrun.tickets(id) on delete cascade,
      author_id int not null references zestrun.users(id) on delete cascade, from_staff boolean not null default false,
      body text not null, created_at timestamptz not null default now())`,
+
+  // Version 3: password reset with a one-time recovery code.
+  `alter table zestrun.users add column if not exists recovery_hash text`,
 ];

@@ -22,6 +22,11 @@ export function saveBaskets() {
 
 export async function signIn(path, body) {
   const { user } = await api(path, { method: 'POST', body });
+  return arrive(user);
+}
+
+// Used on its own when a new recovery code has to be shown before the app moves on.
+export async function arrive(user) {
   useAuthStore.getState().setUser(user);
   await syncAccount(user).catch(() => {});
   return user;

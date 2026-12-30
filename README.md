@@ -20,6 +20,7 @@ Full documentation: [docs/Zestrun-Documentation.pdf](docs/Zestrun-Documentation.
 - **Order help:** report a problem, talk to the kitchen, receive credit for that kitchen when it gives it
 - Order tracking with a 3D route, notifications, cancellation, reorder and printable receipt
 - Accounts with saved addresses, favourites, basket and reviews (after an order has arrived)
+- Password reset with a one-time recovery code, shown at sign-up and remade under Account
 
 **Kitchen studio**
 
@@ -27,7 +28,7 @@ Full documentation: [docs/Zestrun-Documentation.pdf](docs/Zestrun-Documentation.
 - Weekly opening hours, pause, and a busy mode that adds 10 to 30 minutes
 - **Help requests:** reply to customers and resolve, with credit up to what was paid
 - **Insights:** sales, average order, cancellations, returning customers, top dishes, busy hours and weekdays for 7, 30 or 90 days, with a CSV export
-- Reply to reviews. Administrators also manage promo codes, users and kitchen suspension
+- Reply to reviews. Administrators also manage promo codes, users (email addresses masked until revealed) and kitchen suspension
 
 **Interface:** photographs and photoscanned 3D food rather than illustrations, light and dark themes, a tab bar on phones.
 
@@ -60,11 +61,11 @@ The schema and catalogue are created, and upgraded, on the first request. On Ver
 
 ## Tests
 
-`npm test` runs 25 tests on an in-memory Postgres: the schema, sign-up and sign-in, server-side pricing, permissions between accounts, reviews, opening hours and slots, rewards, help requests, group orders, insights and CSV escaping.
+`npm test` runs 27 tests on an in-memory Postgres: the schema, sign-up and sign-in, server-side pricing, permissions between accounts, reviews, opening hours and slots, rewards, help requests, group orders, insights and CSV escaping.
 
 ## Limits
 
-- Cash only. No card payments, email or SMS, and no password reset.
+- Cash only. No card payments, email or SMS. A forgotten password can only be reset with the recovery code.
 - Seeded kitchens have no operator: their order progress is estimated from the order time, and only an administrator can answer help requests about them.
 - Because seeded orders complete by themselves, points can be earned on them without paying. Points work only at that kitchen.
 - Opening hours and slots use Pakistan time.
